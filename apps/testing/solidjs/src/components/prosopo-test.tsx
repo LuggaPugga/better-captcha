@@ -49,7 +49,14 @@ export function ProsopoTest(props: { mode: CaptchaComponentMode }) {
 				<button type="button" onClick={handleGetResponse}>
 					Get Response
 				</button>
-				<button type="button" onClick={() => controller.handle()?.reset()}>
+				<button
+					type="button"
+					onClick={() => {
+						controller.handle()?.reset();
+						setSolved(false);
+						setResponse("");
+					}}
+				>
 					Reset
 				</button>
 				<button type="button" onClick={() => controller.handle()?.execute()}>
