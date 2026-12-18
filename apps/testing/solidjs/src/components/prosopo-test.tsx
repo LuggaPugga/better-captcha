@@ -29,7 +29,7 @@ export function ProsopoTest(props: { mode: CaptchaComponentMode }) {
 					provider="prosopo"
 					component={Prosopo}
 					controller={controller}
-					sitekey="no_test_site_key"
+					sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 					options={{
 						theme: theme(),
 						callback: (response: string) => {
@@ -49,7 +49,14 @@ export function ProsopoTest(props: { mode: CaptchaComponentMode }) {
 				<button type="button" onClick={handleGetResponse}>
 					Get Response
 				</button>
-				<button type="button" onClick={() => controller.handle()?.reset()}>
+				<button
+					type="button"
+					onClick={() => {
+						controller.handle()?.reset();
+						setSolved(false);
+						setResponse("");
+					}}
+				>
 					Reset
 				</button>
 				<button type="button" onClick={() => controller.handle()?.execute()}>
