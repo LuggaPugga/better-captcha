@@ -46,6 +46,8 @@ export const ProsopoTest = component$<{ mode: CaptchaComponentMode }>(({ mode })
 				type="button"
 				onClick$={() => {
 					controller.value?.reset();
+					solved.value = false;
+					response.value = null;
 				}}
 			>
 				Reset

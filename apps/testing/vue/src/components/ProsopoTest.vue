@@ -58,6 +58,7 @@
 
 	const handleReset = () => {
 		captchaRef.value?.reset();
+		solved.value = false;
 		response.value = null;
 	};
 

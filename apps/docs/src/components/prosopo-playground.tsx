@@ -1,7 +1,7 @@
 "use client";
 import type { Palette, RenderParameters } from "@better-captcha/react/provider/prosopo";
 import { Prosopo } from "@better-captcha/react/provider/prosopo";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./ui/select";
 
 const demoSiteKeys = {
@@ -66,39 +66,58 @@ function OptionSelect<T extends string>({
 	);
 }
 
-export function ProsopoPlayground() {
-	const [captchaType, setCaptchaType] = useState<DemoCaptchaType>("Frictionless");
-	const [solved, setSolved] = useState<{ widgetKey: string; token: string } | null>(null);
-	const [stylePreset, setStylePreset] = useState<string>("Default");
-	const [primary, setPrimary] = useState<string | undefined>(undefined);
-	const [options, setOptions] = useState<Options>({
-		theme: "light",
-		shape: "rounded",
-		placement: "popup",
-	});
-	const [region, setRegion] = useState<"global" | "eu">("global");
+type PlaygroundConfig = {
+	captchaType: DemoCaptchaType;
+	theme: NonNullable<Options["theme"]>;
+	shape: NonNullable<Options["shape"]>;
+	placement: NonNullable<Options["placement"]>;
+	region: "global" | "eu";
+	stylePreset: string;
+	primary?: string;
+};
 
-	const preset = stylePresets[stylePreset] ?? {};
-	const palette: Palette | undefined =
-		primary === undefined ? preset.palette : { ...preset.palette, primary };
-	const renderOptions: Options = {
-		...options,
-		...(palette && { palette }),
-		...(preset.font && { font: preset.font }),
-		...(region === "eu" && { region }),
+const initialConfig: PlaygroundConfig = {
+	captchaType: "Frictionless",
+	theme: "light",
+	shape: "rounded",
+	placement: "popup",
+	region: "global",
+	stylePreset: "Default",
+};
+
+export function ProsopoPlayground() {
+	const [config, setConfig] = useState<PlaygroundConfig>(initialConfig);
+	const [widgetInstance, setWidgetInstance] = useState<number>(0);
+	const [token, setToken] = useState<string>("");
+
+	const updateConfig = (change: Partial<PlaygroundConfig>) => {
+		setConfig((current) => ({ ...current, ...change }));
+		setWidgetInstance((current) => current + 1);
+		setToken("");
 	};
 
-	const widgetKey = JSON.stringify({ captchaType, renderOptions });
-	const token = solved?.widgetKey === widgetKey ? solved.token : "";
+	const renderOptions = useMemo<Options>(() => {
+		const preset = stylePresets[config.stylePreset] ?? {};
+		const palette: Palette | undefined =
+			config.primary === undefined ? preset.palette : { ...preset.palette, primary: config.primary };
+		return {
+			theme: config.theme,
+			shape: config.shape,
+			placement: config.placement,
+			...(palette && { palette }),
+			...(preset.font && { font: preset.font }),
+			...(config.region === "eu" && { region: "eu" }),
+		};
+	}, [config]);
 
 	return (
 		<div className="space-y-4">
 			<form onSubmit={(event) => event.preventDefault()} className="space-y-2">
 				<Prosopo
-					key={widgetKey}
-					sitekey={demoSiteKeys[captchaType]}
+					key={widgetInstance}
+					sitekey={demoSiteKeys[config.captchaType]}
 					options={renderOptions}
-					onSolve={(next) => setSolved({ widgetKey, token: next })}
+					onSolve={setToken}
 				/>
 				<p className="text-xs text-fd-muted-foreground" aria-live="polite">
 					{token ? `Solved. Token: ${token.slice(0, 24)}…` : "Not solved yet"}
@@ -108,53 +127,50 @@ export function ProsopoPlayground() {
 			<div className="grid max-w-xl grid-cols-2 gap-3 sm:grid-cols-3">
 				<OptionSelect
 					label="CAPTCHA type"
-					value={captchaType}
+					value={config.captchaType}
 					values={Object.keys(demoSiteKeys) as DemoCaptchaType[]}
-					onChange={setCaptchaType}
+					onChange={(captchaType) => updateConfig({ captchaType })}
 				/>
 				<OptionSelect
 					label="Theme"
-					value={options.theme ?? "light"}
+					value={config.theme}
 					values={["light", "dark", "auto"] as const}
-					onChange={(theme) => setOptions({ ...options, theme })}
+					onChange={(theme) => updateConfig({ theme })}
 				/>
 				<OptionSelect
 					label="Corners"
-					value={options.shape ?? "rounded"}
+					value={config.shape}
 					values={["rounded", "square"] as const}
-					onChange={(shape) => setOptions({ ...options, shape })}
+					onChange={(shape) => updateConfig({ shape })}
 				/>
 				<OptionSelect
 					label="Placement"
-					value={options.placement ?? "popup"}
+					value={config.placement}
 					values={["popup", "float"] as const}
-					onChange={(placement) => setOptions({ ...options, placement })}
+					onChange={(placement) => updateConfig({ placement })}
 				/>
 				<OptionSelect
 					label="Region"
-					value={region}
+					value={config.region}
 					values={["global", "eu"] as const}
-					onChange={setRegion}
+					onChange={(region) => updateConfig({ region })}
 				/>
 				<OptionSelect
 					label="Style"
-					value={stylePreset}
+					value={config.stylePreset}
 					values={Object.keys(stylePresets)}
-					onChange={(next) => {
-						setStylePreset(next);
-						setPrimary(undefined);
-					}}
+					onChange={(stylePreset) => updateConfig({ stylePreset, primary: undefined })}
 				/>
 				<label className="flex flex-col gap-1">
 					<span className="text-xs font-medium text-fd-muted-foreground">Primary colour</span>
 					<span className="border-input flex h-9 w-full items-center gap-2 rounded-md border px-3 text-sm shadow-xs dark:bg-input/30">
 						<input
 							type="color"
-							value={palette?.primary ?? "#4f46e5"}
-							onChange={(event) => setPrimary(event.target.value)}
+							value={renderOptions.palette?.primary ?? "#4f46e5"}
+							onChange={(event) => updateConfig({ primary: event.target.value })}
 							className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
 						/>
-						<span className="font-mono text-xs">{palette?.primary ?? "theme default"}</span>
+						<span className="font-mono text-xs">{renderOptions.palette?.primary ?? "theme default"}</span>
 					</span>
 				</label>
 			</div>

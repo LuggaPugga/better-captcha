@@ -1,5 +1,5 @@
 import { Prosopo, type ProsopoHandle } from "@better-captcha/lit/provider/prosopo";
-import { html, LitElement } from "lit";
+import { html, LitElement, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { createRef, type Ref, ref } from "lit/directives/ref.js";
 import { type CaptchaComponentMode, type CaptchaRefElement, renderCaptcha } from "./render-captcha.js";
@@ -22,6 +22,8 @@ export class ProsopoTest extends LitElement {
 	@state()
 	private solved = false;
 
+	private options = this.buildOptions();
+
 	protected createRenderRoot() {
 		return this;
 	}
@@ -37,6 +39,8 @@ export class ProsopoTest extends LitElement {
 
 	private handleReset() {
 		this.captchaRef.value?.getHandle()?.reset();
+		this.solved = false;
+		this.response = null;
 	}
 
 	private handleExecute() {
@@ -59,8 +63,8 @@ export class ProsopoTest extends LitElement {
 		this.theme = themes[nextIndex];
 	}
 
-	render() {
-		const options = {
+	private buildOptions() {
+		return {
 			theme: this.theme,
 			callback: (response: string) => {
 				console.log("Prosopo CAPTCHA verified:", response);
@@ -70,6 +74,16 @@ export class ProsopoTest extends LitElement {
 				console.error("Prosopo CAPTCHA error:", error);
 			},
 		};
+	}
+
+	protected willUpdate(changed: PropertyValues) {
+		if (changed.has("theme")) {
+			this.options = this.buildOptions();
+		}
+	}
+
+	render() {
+		const options = this.options;
 
 		return html`
 			<div>
