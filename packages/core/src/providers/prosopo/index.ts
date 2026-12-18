@@ -5,6 +5,7 @@ export {
 export type {
 	CallbackFunction,
 	CaptchaType,
+	Palette,
 	RenderParameters,
 	Theme,
 	WidgetApi,

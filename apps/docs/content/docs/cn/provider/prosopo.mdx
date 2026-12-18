@@ -1,19 +1,21 @@
 ---
 title: Prosopo
-description: 注重隐私的验证码服务,具有 Web3 集成和可自定义主题
+description: 具有先进行为检测、多种验证码类型和仅限欧盟数据处理的机器人防护
 ---
 
-import { Prosopo } from "@better-captcha/react/provider/prosopo";
+import { ProsopoPlayground } from "@/components/prosopo-playground";
 
 ## 关于 Prosopo
 
-Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 技术通过基于区块链的验证提供机器人保护。
+Prosopo Procaptcha 通过先进的行为检测阻止机器人。它分析每位访问者实际如何使用页面,只对看起来是自动化的访问者发起挑战,因此真实用户通常只需点击一次即可通过。
+
+需要挑战时,您可以从多种类型中选择:无感知的工作量证明、滑块拼图、图标排序挑战或图片挑战。每个站点密钥都可以在 [Prosopo 门户](https://portal.prosopo.io) 中调整(挑战类型、难度和检测阈值),小部件支持浅色、深色和自动主题、多语言以及隐形模式。对于有需要的网站,还可提供仅限欧盟的数据处理。
 
 更多信息,请访问[官方 Prosopo 文档](https://docs.prosopo.io/)。
 
 ## 展示
 
-<Prosopo sitekey="no-testing-key"/>
+<ProsopoPlayground />
 
 ## 使用方法
 
@@ -22,7 +24,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   ```tsx
   import { Prosopo } from "@better-captcha/react/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -30,7 +32,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   ```tsx
   import { Prosopo } from "@better-captcha/preact/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
   
@@ -40,7 +42,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   import { Prosopo } from "@better-captcha/qwik/provider/prosopo";
 
   export default component$(() => (
-    <Prosopo sitekey="no-testing-key" options={{}} />
+    <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ));
   ```
   </Tab>
@@ -49,7 +51,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   ```tsx
   import { Prosopo } from "@better-captcha/solidjs/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -57,7 +59,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   ```vue
 	<template>
     <Prosopo
-      sitekey="no-testing-key"
+      sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
       :options="{ theme: 'dark' }"
     />
   </template>
@@ -74,7 +76,7 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   import Prosopo from "@better-captcha/svelte/provider/prosopo";
   </script>
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -84,10 +86,49 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
   ```
 
   ```html
-  <prosopo-captcha sitekey="no-testing-key"></prosopo-captcha>
+  <prosopo-captcha sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"></prosopo-captcha>
   ```
   </Tab>
 </Tabs>
+
+## 自定义外观
+
+使用 `theme`、自定义颜色、方角或圆角以及自定义字体,让小部件与您的网站相匹配。所有选项都是可选的,未设置的颜色会保留当前主题的默认值。
+
+```tsx
+import { Prosopo } from "@better-captcha/react/provider/prosopo";
+
+<Prosopo
+  sitekey="your-sitekey"
+  options={{
+    theme: "dark",
+    shape: "square",
+    font: "Georgia, serif",
+    placement: "float",
+    palette: {
+      primary: "#f97316",
+      surface: "#111827",
+      text: "#f9fafb",
+      border: "#374151",
+    },
+  }}
+/>
+```
+
+| 选项 | 作用 |
+|------|------|
+| `theme` | `light`(默认)、`dark` 或 `auto` |
+| `palette.primary` | 已勾选的复选框、按钮、焦点环和选中的图片。通常只设置这一项就够了:小部件会自动计算所需的深浅色和按钮文字颜色 |
+| `palette.surface` | 小部件和挑战面板 |
+| `palette.background` | 挑战对话框 |
+| `palette.text` / `palette.textSecondary` | 标签和标题 / 挑战提示下方的说明 |
+| `palette.border` | 小部件边框和图片格子 |
+| `palette.error` | 错误信息 |
+| `shape` | `rounded`(默认)或 `square` 方角 |
+| `font` | CSS 字体列表。小部件不会下载字体,请使用页面已加载的字体 |
+| `placement` | `popup`(默认)将挑战居中显示在页面上;`float` 将其锚定在小部件旁 |
+
+颜色必须是十六进制代码,例如 `#0a7d3b`。Prosopo 门户的 **Appearance** 选项卡可以实时预览这些选项。参见 Prosopo 文档中的[自定义外观](https://docs.prosopo.io/en/basics/client-side-rendering/#customising-the-look)。
 
 ## 配置
 
@@ -99,10 +140,24 @@ Prosopo 是一个去中心化的、注重隐私的验证码服务,利用 Web3 �
 
 <AutoTypeTable path="../../packages/core/src/providers/prosopo/provider.ts" name="ProsopoHandle" />
 
+## 测试
+
+Prosopo 提供用于开发的测试密钥。它们会跳过真实挑战,并始终返回相同的结果:
+
+| Type | Site Key |
+|------|----------|
+| **总是通过** | `5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh` |
+| **总是失败** | `5ETtechmZkn3CUVeJX7Z511oiuiu742aHLm91D5ZZw4fqoAG` |
+
+<Callout type="info">
+测试密钥专为开发和自动化测试设计。使用时小部件会显示警告横幅。在生产环境中请替换为真实密钥。参见 [Prosopo 测试密钥文档](https://docs.prosopo.io/en/basics/test-keys/)。
+</Callout>
+
 ## 最佳实践
 
-- **Web3 集成**: 对 dApp 和 Web3 应用程序非常理想
-- **隐私优先**: 利用区块链进行保护隐私的验证
-- **去中心化**: 没有中央机构控制验证码服务
-- **挑战类型**: 根据您的需求在无摩擦和工作量证明之间选择
-- **自动主题**: 使用 `theme: "auto"` 匹配您网站的配色方案
+- **在门户中选择挑战**: 验证码类型(无摩擦、工作量证明、拼图、图标排序或图片)、难度和检测阈值都在 [Prosopo 门户](https://portal.prosopo.io) 中按站点密钥设置,而不是在代码中设置
+- **从无摩擦模式开始**: 行为检测让大多数访问者直接通过,只对可疑访问者发起挑战
+- **在服务器端验证**: 在信任响应令牌之前,始终在服务器端进行验证
+- **仅限欧盟处理**: 设置 `region: "eu"` 让小部件的流量只经过欧盟的服务节点,并在 `https://eu-api.prosopo.io/siteverify` 验证令牌([详情](https://docs.prosopo.io/en/basics/server-side-verification/))
+- **测试密钥仅用于测试**: 在开发和 CI 中使用测试密钥,切勿在生产环境中使用
+- **主题**: `theme: "auto"` 会在小部件渲染时根据访问者的系统设置选择浅色或深色。如果您的网站有自己的主题切换,请改为传入对应的 `"light"` 或 `"dark"`

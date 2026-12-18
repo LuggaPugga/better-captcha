@@ -77,13 +77,13 @@ export class ProsopoTest extends LitElement {
 					mode: this.mode,
 					provider: "prosopo",
 					captchaRef: this.captchaRef,
-					sitekey: "no_test_site_key",
+					sitekey: "5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh",
 					options,
 					onSolve: this.handleSolve,
 					dedicated: () => html`
 						<prosopo-captcha
 							${ref(this.captchaRef)}
-							sitekey="no_test_site_key"
+							sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 							.options=${options}
 							.onSolve=${this.handleSolve}
 						></prosopo-captcha>
