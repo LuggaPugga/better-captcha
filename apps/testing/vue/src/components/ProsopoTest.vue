@@ -3,7 +3,7 @@
 		<h3>Prosopo Test</h3>
 		<RenderCaptcha :mode="mode" provider="prosopo" :component="Prosopo"
 			ref="captchaRef"
-			sitekey="test-sitekey"
+			sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 			:options="options"
 			@ready="onReady"
 			@error="onError"

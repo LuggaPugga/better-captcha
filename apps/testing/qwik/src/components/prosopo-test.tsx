@@ -30,7 +30,7 @@ export const ProsopoTest = component$<{ mode: CaptchaComponentMode }>(({ mode })
 				component={Prosopo}
 				controller={controller}
 				options={options.value}
-				sitekey="no_test_site_key"
+				sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 				onSolve$={handleSolve$}
 			/>
 			{solved.value && <p id="captcha-solved">Captcha Solved!</p>}

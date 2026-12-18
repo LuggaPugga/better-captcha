@@ -25,7 +25,7 @@ export function ProsopoTest({ mode }: { mode: CaptchaComponentMode }) {
 			<div>
 				<RenderCaptcha mode={mode} provider="prosopo" component={Prosopo}
 					ref={captchaRef}
-					sitekey="no_test_site_key"
+					sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 					options={{
 						theme,
 						callback: ((response) => {

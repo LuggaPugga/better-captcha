@@ -13,17 +13,37 @@ export type WidgetApi = {
 
 export type RenderWidgetFunction = (element: HTMLElement, options: RenderParameters) => void;
 
-export type CaptchaType = "frictionless" | "pow" | "image";
+export type CaptchaType = "frictionless" | "pow" | "image" | "puzzle";
 
 // auto is not natively supported by the Prosopo API, but it is supported by the better-captcha library.
 export type Theme = "light" | "dark" | "auto";
 
 export type CallbackFunction = (output: string) => void;
 
+/** Colours as hex codes, such as `#0a7d3b`. Any colour left out keeps the theme's default. */
+export type Palette = {
+	/** The ticked checkbox, buttons, focus rings and selected images. */
+	primary?: string;
+	/** The widget and the challenge panels. */
+	surface?: string;
+	/** The challenge dialog. */
+	background?: string;
+	/** Labels and headings. */
+	text?: string;
+	/** Hints under the challenge prompt. */
+	textSecondary?: string;
+	/** The widget outline and image tiles. */
+	border?: string;
+	/** Error messages. */
+	error?: string;
+};
+
 export type RenderParameters = {
 	/** The site key for the widget. */
 	siteKey: string;
-	/** The type of CAPTCHA to render. Defaults to frictionless. */
+	/**
+	 * @deprecated Ignored by current Procaptcha versions. The CAPTCHA type is set per site key in the Prosopo portal.
+	 */
 	captchaType?: CaptchaType;
 	/** The theme of the widget. Defaults to light. */
 	theme?: Theme;
@@ -49,4 +69,14 @@ export type RenderParameters = {
 	web3?: boolean;
 	/** Size of the widget. */
 	size?: "normal" | "invisible";
+	/** Your own colours for the widget. */
+	palette?: Palette;
+	/** Corner style. Defaults to rounded. */
+	shape?: "rounded" | "square";
+	/** A CSS font list, such as `"Inter", sans-serif`. The font must already be loaded on the page. */
+	font?: string;
+	/** Where the challenge opens: centred over the page, or anchored to the widget. Defaults to popup. */
+	placement?: "popup" | "float";
+	/** Keep captcha traffic on Prosopo provider nodes in one region, including retries. Unset uses the whole network. */
+	region?: "eu";
 };

@@ -1,19 +1,21 @@
 ---
 title: Prosopo
-description: Privacy-focused CAPTCHA service with Web3 integration and customizable themes
+description: Bot protection with advanced behavioural detection, a wide range of CAPTCHA types and EU-only data processing
 ---
 
-import { Prosopo } from "@better-captcha/react/provider/prosopo";
+import { ProsopoPlayground } from "@/components/prosopo-playground";
 
 ## About Prosopo
 
-Prosopo is a decentralized, privacy-focused CAPTCHA service that leverages Web3 technology to provide bot protection through blockchain-based verification.
+Prosopo Procaptcha stops bots with advanced behavioural detection. It looks at how each visitor actually uses the page and only challenges the ones that look automated, so real people usually pass with a single click.
+
+When a challenge is needed, you pick from a wide range of types: invisible proof of work, a slide puzzle, an icon-order challenge or an image challenge. Each site key can be tuned in the [Prosopo portal](https://portal.prosopo.io) (challenge type, difficulty and detection threshold), and the widget supports light, dark and auto themes, translations and an invisible mode. EU-only data processing is available for sites that need it.
 
 For more information, visit the [official Prosopo documentation](https://docs.prosopo.io/).
 
 ## Showcase
 
-<Prosopo sitekey="no-testing-key"/>
+<ProsopoPlayground />
 
 ## Usage
 
@@ -22,7 +24,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   ```tsx
   import { Prosopo } from "@better-captcha/react/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -30,7 +32,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   ```tsx
   import { Prosopo } from "@better-captcha/preact/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
   
@@ -40,7 +42,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   import { Prosopo } from "@better-captcha/qwik/provider/prosopo";
 
   export default component$(() => (
-    <Prosopo sitekey="no-testing-key" options={{}} />
+    <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ));
   ```
   </Tab>
@@ -49,7 +51,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   ```tsx
   import { Prosopo } from "@better-captcha/solidjs/provider/prosopo";
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -57,7 +59,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   ```vue
 	<template>
     <Prosopo
-      sitekey="no-testing-key"
+      sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
       :options="{ theme: 'dark' }"
     />
   </template>
@@ -74,7 +76,7 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   import Prosopo from "@better-captcha/svelte/provider/prosopo";
   </script>
 
-  <Prosopo sitekey="no-testing-key" options={{}} />
+  <Prosopo sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh" options={{}} />
   ```
   </Tab>
 
@@ -84,10 +86,49 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
   ```
 
   ```html
-  <prosopo-captcha sitekey="no-testing-key"></prosopo-captcha>
+  <prosopo-captcha sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"></prosopo-captcha>
   ```
   </Tab>
 </Tabs>
+
+## Customising the look
+
+Match the widget to your site with `theme`, your own colours, square or rounded corners and your own font. Every option is optional, and any colour you leave out keeps the default for the theme.
+
+```tsx
+import { Prosopo } from "@better-captcha/react/provider/prosopo";
+
+<Prosopo
+  sitekey="your-sitekey"
+  options={{
+    theme: "dark",
+    shape: "square",
+    font: "Georgia, serif",
+    placement: "float",
+    palette: {
+      primary: "#f97316",
+      surface: "#111827",
+      text: "#f9fafb",
+      border: "#374151",
+    },
+  }}
+/>
+```
+
+| Option | What it does |
+|--------|--------------|
+| `theme` | `light` (default), `dark` or `auto` |
+| `palette.primary` | The ticked checkbox, buttons, focus rings and selected images. Setting only this is usually enough: the widget works out the shades and the button text colour it needs |
+| `palette.surface` | The widget and the challenge panels |
+| `palette.background` | The challenge dialog |
+| `palette.text` / `palette.textSecondary` | Labels and headings / hints under the challenge prompt |
+| `palette.border` | The widget outline and image tiles |
+| `palette.error` | Error messages |
+| `shape` | `rounded` (default) or `square` corners |
+| `font` | A CSS font list. The widget does not download fonts, so use one your page already loads |
+| `placement` | `popup` (default) centres the challenge over the page; `float` anchors it to the widget |
+
+Colours must be hex codes, like `#0a7d3b`. The Prosopo portal's **Appearance** tab previews these options live. See [Customising the look](https://docs.prosopo.io/en/basics/client-side-rendering/#customising-the-look) in the Prosopo docs.
 
 ## Configuration
 
@@ -99,10 +140,24 @@ For more information, visit the [official Prosopo documentation](https://docs.pr
 
 <AutoTypeTable path="../../packages/core/src/providers/prosopo/provider.ts" name="ProsopoHandle" />
 
+## Testing
+
+Prosopo provides test keys for development. They skip the real challenge and always give the same result:
+
+| Type | Site Key |
+|------|----------|
+| **Always Passes** | `5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh` |
+| **Always Fails** | `5ETtechmZkn3CUVeJX7Z511oiuiu742aHLm91D5ZZw4fqoAG` |
+
+<Callout type="info">
+Test keys are designed for development and automated testing. The widget shows a warning banner while one is in use. Replace with real keys for production use. See the [Prosopo test keys documentation](https://docs.prosopo.io/en/basics/test-keys/).
+</Callout>
+
 ## Best Practices
 
-- **Web3 Integration**: Ideal for dApps and Web3 applications
-- **Privacy-First**: Leverages blockchain for privacy-preserving verification
-- **Decentralization**: No central authority controlling the CAPTCHA service
-- **Challenge Types**: Choose between frictionless and proof-of-work based on your needs
-- **Auto Theme**: Use `theme: "auto"` to match your site's color scheme
+- **Choose the challenge in the portal**: The CAPTCHA type (frictionless, proof of work, puzzle, icon order or image), difficulty and detection threshold are set per site key in the [Prosopo portal](https://portal.prosopo.io), not in code
+- **Start with frictionless**: Behavioural detection lets most visitors through and only challenges suspicious ones
+- **Verify on your server**: Always check the response token server-side before trusting it
+- **EU-only processing**: Set `region: "eu"` to keep the widget's traffic on EU provider nodes, and verify tokens at `https://eu-api.prosopo.io/siteverify` ([details](https://docs.prosopo.io/en/basics/server-side-verification/))
+- **Test keys stay in testing**: Use the test keys in development and CI, never in production
+- **Theme**: `theme: "auto"` picks light or dark from the visitor's system setting when the widget renders. If your site has its own theme switch, pass `"light"` or `"dark"` from it instead
