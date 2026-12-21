@@ -5,30 +5,36 @@
 //   bun scripts/bundle-size.mjs compare <base.json> <head.json> <base label> <base description>
 //
 // `measure` bundles and minifies imports of the built `dist` of <repo dir> the
-// way an app would, without the framework itself, and sizes the entry plus the
-// chunks it loads up front. This checkout's script measures both sides, so an
-// older release is measured the same way as the current code. Build first.
-// `compare` prints the Markdown comment.
+// way an app would, and gzips what loads up front: neither the framework nor
+// anything behind a dynamic `import()` counts. This checkout's script measures
+// both sides, so an older release is measured the same way as the current code.
+// Build first.
+// `compare` prints the Markdown comment: what changed, with the rest folded.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
-import { FRAMEWORKS, packageEntries, readManifest, readModule, staticFiles } from "./dist.mjs";
+import { FRAMEWORKS, packageEntries, readManifest, readModule } from "./dist.mjs";
 
-const sveltePlugin = {
-	name: "svelte",
+const plugin = {
+	name: "bundle-size",
 	setup(build) {
 		build.onLoad({ filter: /\.svelte$/ }, ({ path }) => ({ contents: readModule(path), loader: "js" }));
+		// Not split into chunks instead, as their names and order depend on where
+		// the repo is, which changes the size by a few bytes at random.
+		build.onResolve({ filter: /./ }, ({ path, kind }) =>
+			kind === "dynamic-import" ? { path, external: true } : undefined,
+		);
 	},
 };
 
-/** What to import from which entry: `[package directory, export, specifier]`. */
-const scenarios = FRAMEWORKS.flatMap((name) => [
-	[name, "Turnstile", `@better-captcha/${name}/provider/turnstile`],
-	// Bigger than the line above when a package is not tree-shakeable.
-	[name, "Turnstile", `@better-captcha/${name}/provider`],
-	[name, "BetterCaptcha", `@better-captcha/${name}`],
-]);
+/** The usual ways to import a framework package, as the columns of its table. */
+const IMPORTS = [
+	{ label: "One provider", exported: "Turnstile", subpath: "/provider/turnstile" },
+	// Bigger than the column before when a package is not tree-shakeable.
+	{ label: "One from `/provider`", exported: "Turnstile", subpath: "/provider" },
+	{ label: "`BetterCaptcha`", exported: "BetterCaptcha", subpath: "" },
+];
 
 /** `undefined` when the import does not exist there, as in an older release. */
 async function measureImport(repo, name, statement, specifier) {
@@ -41,21 +47,13 @@ async function measureImport(repo, name, statement, specifier) {
 		writeFileSync(fixture, `${statement} from ${JSON.stringify(file)}; globalThis.size = used;`);
 		const { outputs } = await Bun.build({
 			entrypoints: [fixture],
-			outdir: join(temp, "out"),
 			target: "browser",
-			splitting: true,
 			minify: true,
 			define: { "process.env.NODE_ENV": '"production"' },
 			external: peers.flatMap((peer) => [peer, `${peer}/*`]),
-			plugins: [sveltePlugin],
+			plugins: [plugin],
 		});
-		const size = { raw: 0, gzip: 0 };
-		for (const path of staticFiles(outputs.find(({ kind }) => kind === "entry-point").path)) {
-			const code = readFileSync(path);
-			size.raw += code.byteLength;
-			size.gzip += gzipSync(code).byteLength;
-		}
-		return size;
+		return gzipSync(await outputs[0].text()).byteLength;
 	} catch (error) {
 		console.error(`Left out ${statement} from "${specifier}":`, error);
 	} finally {
@@ -63,42 +61,56 @@ async function measureImport(repo, name, statement, specifier) {
 	}
 }
 
+/** Sizes by row and column: `{ react: { "One provider": 2975 } }`. */
 async function measure(repo) {
-	const imports = {};
-	for (const [name, exported, specifier] of scenarios) {
-		const size = await measureImport(repo, name, `import { ${exported} as used }`, specifier);
-		if (size) imports[`{ ${exported} } from "${specifier}"`] = size;
+	const frameworks = {};
+	for (const name of FRAMEWORKS) {
+		frameworks[name] = {};
+		for (const { label, exported, subpath } of IMPORTS) {
+			const specifier = `@better-captcha/${name}${subpath}`;
+			frameworks[name][label] = await measureImport(repo, name, `import { ${exported} as used }`, specifier);
+		}
 	}
 	const providers = {};
 	for (const [specifier] of packageEntries(repo, "core")) {
 		const provider = specifier.split("/providers/")[1];
-		if (provider) providers[provider] = await measureImport(repo, "core", "import * as used", specifier);
+		if (provider) providers[provider] = { Size: await measureImport(repo, "core", "import * as used", specifier) };
 	}
-	return { imports, providers };
+	return { frameworks, providers };
 }
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;
 
-function delta(base, head) {
-	if (base === undefined) return "🆕";
+function cell(base, head) {
+	if (head === undefined) return base === undefined ? "–" : "removed";
+	if (base === undefined) return `${kb(head)} 🆕`;
 	const diff = head - base;
-	if (diff === 0) return "–";
-	const sign = diff > 0 ? "+" : "-";
+	if (diff === 0) return kb(head);
 	const size = Math.abs(diff) < 1024 ? `${Math.abs(diff)} B` : kb(Math.abs(diff));
-	return `${diff > 0 ? "🔺" : "🟢"} ${sign}${size} (${sign}${Math.abs((diff / base) * 100).toFixed(1)}%)`;
+	const percent = Math.abs((diff / base) * 100).toFixed(1);
+	return `${kb(head)} ${diff > 0 ? `🔺 +${size} (+${percent}%)` : `🟢 -${size} (-${percent}%)`}`;
 }
 
-function table(label, base, head) {
-	const rows = [`| ${label} | Raw | Δ raw | Gzip | Δ gzip |`, "| :-- | --: | --: | --: | --: |"];
-	for (const [name, { raw, gzip }] of Object.entries(head)) {
-		const before = base[name];
-		rows.push(`| \`${name}\` | ${kb(raw)} | ${delta(before?.raw, raw)} | ${kb(gzip)} | ${delta(before?.gzip, gzip)} |`);
-	}
-	for (const name of Object.keys(base)) {
-		if (!(name in head)) rows.push(`| ~~\`${name}\`~~ | removed | | | |`);
-	}
-	return rows.join("\n");
+/** Empty when `onlyChanged` leaves no rows. */
+function table(label, base, head, onlyChanged) {
+	const names = [...new Set([...Object.keys(head), ...Object.keys(base)])];
+	const columns = Object.keys(Object.values(head)[0]);
+	const rows = names
+		.filter((name) => !onlyChanged || columns.some((column) => base[name]?.[column] !== head[name]?.[column]))
+		.map((name) => [name, ...columns.map((column) => cell(base[name]?.[column], head[name]?.[column]))]);
+	if (!rows.length) return "";
+	return [[label, ...columns], [":--", ...columns.map(() => "--:")], ...rows]
+		.map((row) => `| ${row.join(" | ")} |`)
+		.join("\n");
 }
+
+const tables = (base, head, onlyChanged) =>
+	[
+		table("Framework", base.frameworks, head.frameworks, onlyChanged),
+		table("Provider alone", base.providers, head.providers, onlyChanged),
+	]
+		.filter(Boolean)
+		.join("\n\n");
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -111,21 +123,19 @@ if (command === "measure") {
 	console.log(`<!-- bundle-size-report -->
 ## 📦 Bundle size
 
-Compared with ${args[3]}, \`${args[2]}\`.
+Gzipped, without the framework itself. Compared with ${args[3]}, \`${args[2]}\`.
 
-### What an app ships
-
-Each import bundled and minified the way an app would, with the chunks it loads up front. The framework itself is not counted.
-
-${table("Import", base.imports, head.imports)}
+${tables(base, head, true) || "No changes."}
 
 <details>
-<summary>Each provider on its own (<code>@better-captcha/core/providers/*</code>)</summary>
+<summary>All sizes</summary>
 
-${table("Provider", base.providers, head.providers)}
+${tables(head, head)}
 
 </details>`);
 } else {
-	console.error("Usage: bundle-size.mjs measure <repo> [out.json] | compare <base.json> <head.json> <label> <description>");
+	console.error(
+		"Usage: bundle-size.mjs measure <repo> [out.json] | compare <base.json> <head.json> <label> <description>",
+	);
 	process.exit(1);
 }

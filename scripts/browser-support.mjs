@@ -25,9 +25,7 @@ import { parse } from "acorn";
 import { FRAMEWORKS, packageEntries, readModule, staticFiles } from "./dist.mjs";
 
 const BROWSERS = { chrome: "Chrome", firefox: "Firefox", safari: "Safari" };
-const CONFIG = JSON.parse(
-	readFileSync(new URL("../browser-support.json", import.meta.url), "utf8"),
-);
+const CONFIG = JSON.parse(readFileSync(new URL("../browser-support.json", import.meta.url), "utf8"));
 
 // Newer syntax fails to parse, so nothing this script has no rule for passes.
 const ECMA_VERSION = 2022;
@@ -35,25 +33,13 @@ const ECMA_VERSION = 2022;
 /** Syntax above the floor every entry has as an ES module. */
 const SYNTAX = {
 	module: ["javascript.statements.import", "ES modules"],
-	objectSpread: [
-		"javascript.operators.spread.spread_in_object_literals",
-		"object spread",
-	],
-	objectRest: [
-		"javascript.operators.destructuring.rest_in_objects",
-		"object rest",
-	],
+	objectSpread: ["javascript.operators.spread.spread_in_object_literals", "object spread"],
+	objectRest: ["javascript.operators.destructuring.rest_in_objects", "object rest"],
 	asyncFunction: ["javascript.operators.async_function", "async functions"],
-	asyncGenerator: [
-		"javascript.operators.async_generator_function",
-		"async generators",
-	],
+	asyncGenerator: ["javascript.operators.async_generator_function", "async generators"],
 	forAwait: ["javascript.statements.for_await_of", "for await"],
 	exponent: ["javascript.operators.exponentiation", "`**`"],
-	catchBinding: [
-		"javascript.statements.try_catch.optional_catch_binding",
-		"catch without a binding",
-	],
+	catchBinding: ["javascript.statements.try_catch.optional_catch_binding", "catch without a binding"],
 	optionalChaining: ["javascript.operators.optional_chaining", "`?.`"],
 	nullish: ["javascript.operators.nullish_coalescing", "`??`"],
 	bigint: ["javascript.builtins.BigInt", "BigInt literals"],
@@ -64,41 +50,17 @@ const SYNTAX = {
 	"||=": ["javascript.operators.logical_or_assignment", "`||=`"],
 	"&&=": ["javascript.operators.logical_and_assignment", "`&&=`"],
 	"**=": ["javascript.operators.exponentiation_assignment", "`**=`"],
-	numericSeparator: [
-		"javascript.grammar.numeric_separators",
-		"numeric separators",
-	],
+	numericSeparator: ["javascript.grammar.numeric_separators", "numeric separators"],
 	publicField: ["javascript.classes.public_class_fields", "class fields"],
-	staticField: [
-		"javascript.classes.static.class_fields",
-		"static class fields",
-	],
-	privateField: [
-		"javascript.classes.private_class_fields",
-		"`#private` fields",
-	],
-	privateMethod: [
-		"javascript.classes.private_class_methods",
-		"`#private` methods",
-	],
+	staticField: ["javascript.classes.static.class_fields", "static class fields"],
+	privateField: ["javascript.classes.private_class_fields", "`#private` fields"],
+	privateMethod: ["javascript.classes.private_class_methods", "`#private` methods"],
 	privateIn: ["javascript.classes.private_class_fields_in", "`#private in`"],
-	staticBlock: [
-		"javascript.classes.static.initialization_blocks",
-		"static blocks",
-	],
+	staticBlock: ["javascript.classes.static.initialization_blocks", "static blocks"],
 	topLevelAwait: ["javascript.operators.await.top_level", "top-level await"],
-	regexLookbehind: [
-		"javascript.regular_expressions.lookbehind_assertion",
-		"regex lookbehind",
-	],
-	regexNamedGroup: [
-		"javascript.regular_expressions.named_capturing_group",
-		"regex named groups",
-	],
-	regexUnicodeProperty: [
-		"javascript.regular_expressions.unicode_character_class_escape",
-		"regex `\\p{}`",
-	],
+	regexLookbehind: ["javascript.regular_expressions.lookbehind_assertion", "regex lookbehind"],
+	regexNamedGroup: ["javascript.regular_expressions.named_capturing_group", "regex named groups"],
+	regexUnicodeProperty: ["javascript.regular_expressions.unicode_character_class_escape", "regex `\\p{}`"],
 	regexDotAll: ["javascript.builtins.RegExp.dotAll", "regex `s` flag"],
 	regexIndices: ["javascript.builtins.RegExp.hasIndices", "regex `d` flag"],
 };
@@ -147,8 +109,7 @@ const INSTANCE_METHODS = {
 	throwIfAborted: "api.AbortSignal.throwIfAborted",
 };
 
-const compat = (path) =>
-	path.split(".").reduce((node, key) => node?.[key], bcd)?.__compat;
+const compat = (path) => path.split(".").reduce((node, key) => node?.[key], bcd)?.__compat;
 const support = (path) => compat(path)?.support;
 
 /** "15.4" as [15, 4]. */
@@ -189,9 +150,7 @@ function firstVersion(statement) {
 }
 
 const isOptional = (path) =>
-	Object.keys(CONFIG.optional).some(
-		(prefix) => path === prefix || path.startsWith(`${prefix}.`),
-	);
+	Object.keys(CONFIG.optional).some((prefix) => path === prefix || path.startsWith(`${prefix}.`));
 
 /** Names a file binds anywhere, so they are not mistaken for globals. */
 function declaredNames(ast) {
@@ -200,8 +159,7 @@ function declaredNames(ast) {
 		if (!node) return;
 		if (node.type === "Identifier") names.add(node.name);
 		else if (node.type === "ObjectPattern")
-			for (const property of node.properties)
-				bind(property.type === "RestElement" ? property : property.value);
+			for (const property of node.properties) bind(property.type === "RestElement" ? property : property.value);
 		else if (node.type === "ArrayPattern") node.elements.forEach(bind);
 		else if (node.type === "AssignmentPattern") bind(node.left);
 		else if (node.type === "RestElement") bind(node.argument);
@@ -209,8 +167,7 @@ function declaredNames(ast) {
 	walk(ast, (node) => {
 		if (node.type === "VariableDeclarator") bind(node.id);
 		else if (node.type === "CatchClause") bind(node.param);
-		else if (node.type === "ImportDeclaration")
-			for (const specifier of node.specifiers) bind(specifier.local);
+		else if (node.type === "ImportDeclaration") for (const specifier of node.specifiers) bind(specifier.local);
 		else if (/^(?:Function|Class|ArrowFunction)/.test(node.type)) {
 			bind(node.id);
 			node.params?.forEach(bind);
@@ -226,8 +183,7 @@ function walk(node, visit, parent = null, key = "", depth = 0) {
 	for (const [childKey, child] of Object.entries(node)) {
 		if (childKey === "loc" || !child || typeof child !== "object") continue;
 		for (const item of [child].flat())
-			if (item && typeof item.type === "string")
-				walk(item, visit, node, childKey, inner);
+			if (item && typeof item.type === "string") walk(item, visit, node, childKey, inner);
 	}
 }
 
@@ -235,8 +191,7 @@ function walk(node, visit, parent = null, key = "", depth = 0) {
 function isReference(parent, key) {
 	const { type, computed } = parent;
 	if (type === "MemberExpression") return key !== "property" || computed;
-	if (/^(?:Property|MethodDefinition|PropertyDefinition)$/.test(type))
-		return key !== "key" || computed;
+	if (/^(?:Property|MethodDefinition|PropertyDefinition)$/.test(type)) return key !== "key" || computed;
 	return !/^(?:Import|Export|Labeled|Break|Continue)/.test(type);
 }
 
@@ -263,25 +218,16 @@ function featuresOf(file) {
 		features.push({ path, label, url, at: node.loc.start.line });
 	};
 	const syntax = (name, node) => add(...SYNTAX[name], node);
-	const isGlobal = (node) =>
-		node.type === "Identifier" && !declared.has(node.name);
+	const isGlobal = (node) => node.type === "Identifier" && !declared.has(node.name);
 	/** A global, however it is reached: `fetch`, `window.fetch`. */
 	const addGlobal = (name, node) => {
-		for (const path of [
-			`javascript.builtins.${name}`,
-			`api.${name}`,
-			`api.Window.${name}`,
-		])
+		for (const path of [`javascript.builtins.${name}`, `api.${name}`, `api.Window.${name}`])
 			add(path, `\`${name}\``, node);
 	};
 	/** A member of a global: `Object.hasOwn`, `navigator.sendBeacon`. */
 	const addMember = (object, name, node) => {
 		const owner = SINGLETONS[object] ?? object;
-		for (const path of [
-			`javascript.builtins.${owner}.${name}`,
-			`api.${owner}.${name}_static`,
-			`api.${owner}.${name}`,
-		])
+		for (const path of [`javascript.builtins.${owner}.${name}`, `api.${owner}.${name}_static`, `api.${owner}.${name}`])
 			add(path, `\`${object}.${name}\``, node);
 	};
 
@@ -289,8 +235,7 @@ function featuresOf(file) {
 	walk(ast, (node, parent, key, depth) => {
 		switch (node.type) {
 			case "Identifier":
-				if (parent && isReference(parent, key) && isGlobal(node))
-					addGlobal(node.name, node);
+				if (parent && isReference(parent, key) && isGlobal(node)) addGlobal(node.name, node);
 				break;
 			case "MemberExpression": {
 				const { object, property, computed } = node;
@@ -311,11 +256,7 @@ function featuresOf(file) {
 			}
 			case "NewExpression":
 				if (isGlobal(node.callee))
-					add(
-						`api.${node.callee.name}.${node.callee.name}`,
-						`\`new ${node.callee.name}()\``,
-						node,
-					);
+					add(`api.${node.callee.name}.${node.callee.name}`, `\`new ${node.callee.name}()\``, node);
 				break;
 			case "SpreadElement":
 				if (parent.type === "ObjectExpression") syntax("objectSpread", node);
@@ -326,8 +267,7 @@ function featuresOf(file) {
 			case "FunctionDeclaration":
 			case "FunctionExpression":
 			case "ArrowFunctionExpression":
-				if (node.async)
-					syntax(node.generator ? "asyncGenerator" : "asyncFunction", node);
+				if (node.async) syntax(node.generator ? "asyncGenerator" : "asyncFunction", node);
 				break;
 			case "ForOfStatement":
 				if (node.await) syntax("forAwait", node);
@@ -366,16 +306,14 @@ function featuresOf(file) {
 				if (node.static) syntax("staticField", node);
 				break;
 			case "MethodDefinition":
-				if (node.key.type === "PrivateIdentifier")
-					syntax("privateMethod", node);
+				if (node.key.type === "PrivateIdentifier") syntax("privateMethod", node);
 				break;
 			case "StaticBlock":
 				syntax("staticBlock", node);
 				break;
 			case "Literal":
 				if (node.bigint) syntax("bigint", node);
-				else if (typeof node.value === "number" && node.raw.includes("_"))
-					syntax("numericSeparator", node);
+				else if (typeof node.value === "number" && node.raw.includes("_")) syntax("numericSeparator", node);
 				else if (node.regex) {
 					const { pattern, flags } = node.regex;
 					if (/\(\?<[=!]/.test(pattern)) syntax("regexLookbehind", node);
@@ -420,8 +358,7 @@ function measure(repo) {
 				const needs = firstVersion(support(feature.path)[browser]);
 				const diff = compare(needs, version);
 				if (diff > 0) [version, because] = [needs, []];
-				if (diff >= 0 && !because.some(({ path }) => path === feature.path))
-					because.push(feature);
+				if (diff >= 0 && !because.some(({ path }) => path === feature.path)) because.push(feature);
 			}
 			result[browser] = { version, because };
 		}
@@ -431,89 +368,78 @@ function measure(repo) {
 }
 
 const show = (version) => (version === null ? "unsupported" : version);
-const labels = (because) =>
-	[...new Set(because.map(({ label }) => label))].join(", ");
+const labels = (because) => [...new Set(because.map(({ label }) => label))].join(", ");
 
 /** The features behind a minimum, linked to MDN, with where each is used. */
 function describe(because, withPlace) {
 	const seen = new Map();
 	for (const { label, url, at } of because)
-		if (!seen.has(label))
-			seen.set(
-				label,
-				(url ? `[${label}](${url})` : label) +
-					(withPlace ? ` (\`${at}\`)` : ""),
-			);
+		if (!seen.has(label)) seen.set(label, (url ? `[${label}](${url})` : label) + (withPlace ? ` (\`${at}\`)` : ""));
 	return [...seen.values()].join(", ");
 }
+
+const short = (name) => `\`${name.replace("@better-captcha/", "")}\``;
 
 function report(base, head, baseLabel, baseDescription) {
 	// By what moved and why, as one change in core often moves many entries.
 	const changes = new Map();
-	const change = (text, name) => changes.set(text, [...(changes.get(text) ?? []), `\`${name}\``]);
-	const rows = [
-		`| Entry | ${Object.values(BROWSERS).join(" | ")} |`,
-		`| :-- |${" --: |".repeat(Object.keys(BROWSERS).length)}`,
-	];
-	const reasons = [...rows];
+	const change = (key, text, name) => {
+		if (!changes.has(key)) changes.set(key, { text, names: [] });
+		changes.get(key).names.push(short(name));
+	};
+	// Entries with the same minimums share a row.
+	const rows = new Map();
 	for (const [name, result] of Object.entries(head)) {
-		const cells = [];
+		const versions = Object.keys(BROWSERS).map((browser) => show(result[browser].version));
+		const row = versions.join(" | ");
+		rows.set(row, [...(rows.get(row) ?? []), short(name)]);
+		if (!base[name]) {
+			change(
+				`new ${row}`,
+				`🆕 New: ${Object.values(BROWSERS)
+					.map((title, i) => `${title} ${versions[i]}`)
+					.join(", ")}`,
+				name,
+			);
+			continue;
+		}
 		// What moved, by cause, as one feature often moves several browsers.
 		const moved = new Map();
 		for (const [browser, title] of Object.entries(BROWSERS)) {
 			const { version, because } = result[browser];
-			const before = base[name]?.[browser];
-			if (!before || compare(before.version, version) === 0) {
-				cells.push(show(version));
-				continue;
-			}
-			const raised = compare(version, before.version) > 0;
-			cells.push(
-				`${show(before.version)} → **${show(version)}** ${raised ? "🔺" : "🟢"}`,
-			);
-			const cause = raised
-				? `now needs ${describe(because, true)}`
-				: `no longer needs ${describe(before.because)}`;
-			moved.set(cause, [
-				...(moved.get(cause) ?? []),
-				`${title} ${show(before.version)} → ${show(version)}`,
-			]);
+			const before = base[name][browser];
+			const diff = compare(version, before.version);
+			if (diff === 0) continue;
+			const [verb, features] = diff > 0 ? ["now needs", because] : ["no longer needs", before.because];
+			const key = `${verb} ${labels(features)}`;
+			if (!moved.has(key))
+				moved.set(key, {
+					icon: diff > 0 ? "🔺" : "🟢",
+					cause: `${verb} ${describe(features, diff > 0)}`,
+					browsers: [],
+				});
+			moved.get(key).browsers.push(`${title} ${show(before.version)} → **${show(version)}**`);
 		}
-		for (const [cause, browsers] of moved)
-			change(`${browsers.join(", ")}: ${cause}`, name);
-		const isNew = base[name] ? "" : " 🆕";
-		if (isNew) change("New entry point", name);
-		rows.push(`| \`${name}\`${isNew} | ${cells.join(" | ")} |`);
-		reasons.push(
-			`| \`${name}\` | ${Object.keys(BROWSERS)
-				// A bare pipe, as in `||=`, would end the table cell.
-				.map((browser) =>
-					labels(result[browser].because).replaceAll("|", "\\|"),
-				)
-				.join(" | ")} |`,
-		);
+		for (const [key, { icon, cause, browsers }] of moved)
+			change(`${key} ${browsers}`, `${icon} ${browsers.join(", ")}: ${cause}`, name);
 	}
-	for (const name of Object.keys(base)) {
-		if (name in head) continue;
-		rows.push(`| ~~\`${name}\`~~ | removed | | |`);
-		change("Removed", name);
-	}
+	for (const name of Object.keys(base)) if (!(name in head)) change("removed", "Removed", name);
 
-	const list = [...changes].map(([text, names]) => `- ${text}\n  - ${names.join(", ")}`);
+	const list = [...changes.values()].map(({ text, names }) => `- ${text}<br>${names.join(", ")}`);
 
 	return `<!-- browser-support-report -->
 ## 🌐 Browser support
 
-The oldest browser each entry point runs in, from the syntax and APIs in its \`dist\`. Compared with ${baseDescription}, \`${baseLabel}\`.
+The oldest browsers that run the built code. Compared with ${baseDescription}, \`${baseLabel}\`.
 
-${list.length ? `**Changes**\n\n${list.join("\n")}` : "No changes."}
-
-${rows.join("\n")}
+${list.length ? list.join("\n") : "No changes."}
 
 <details>
-<summary>What sets each minimum</summary>
+<summary>All minimums</summary>
 
-${reasons.join("\n")}
+| ${Object.values(BROWSERS).join(" | ")} | Entries of \`@better-captcha/*\` |
+| ${"--: | ".repeat(Object.keys(BROWSERS).length)}:-- |
+${[...rows].map(([versions, names]) => `| ${versions} | ${names.join(", ")} |`).join("\n")}
 
 </details>`;
 }
@@ -529,16 +455,12 @@ if (command === "measure") {
 			console.log(
 				name.padEnd(48),
 				Object.entries(BROWSERS)
-					.map(([browser, title]) =>
-						`${title} ${show(result[browser].version)}`.padEnd(14),
-					)
+					.map(([browser, title]) => `${title} ${show(result[browser].version)}`.padEnd(14))
 					.join(""),
 			);
 } else if (command === "compare") {
 	const [basePath, headPath, baseLabel, baseDescription] = args;
-	const [base, head] = [basePath, headPath].map((path) =>
-		JSON.parse(readFileSync(path, "utf8")),
-	);
+	const [base, head] = [basePath, headPath].map((path) => JSON.parse(readFileSync(path, "utf8")));
 	console.log(report(base, head, baseLabel, baseDescription));
 } else {
 	console.error(

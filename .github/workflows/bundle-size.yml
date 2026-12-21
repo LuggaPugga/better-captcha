@@ -109,11 +109,12 @@ jobs:
               gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$file"
             fi
           }
-          comment bundle-size
-          # Browser support gets its own comment, and only once a minimum moves.
-          # A comment already there is still updated when the change is undone.
-          if grep -q '^No changes\.$' "$RUNNER_TEMP/browser-support.md"; then
-            comment browser-support only-update
-          else
-            comment browser-support
-          fi
+          # Only once something changes. A comment already there is still updated
+          # when the change is undone.
+          for report in bundle-size browser-support; do
+            if grep -q '^No changes\.$' "$RUNNER_TEMP/$report.md"; then
+              comment "$report" only-update
+            else
+              comment "$report"
+            fi
+          done
