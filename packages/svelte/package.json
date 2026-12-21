@@ -78,6 +78,6 @@
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.8.1",
 		"tsdown": "^0.23.11",
-		"typescript": "~6.0.3"
+		"typescript": "~7.1.0"
 	}
 }
