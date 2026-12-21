@@ -85,7 +85,7 @@ export const PROVIDER_REGISTRY = [
 		handleType: "ProsopoHandle",
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"siteKey"',
-		extraTypes: ["CallbackFunction", "CaptchaType", "Theme", "WidgetApi"],
+		extraTypes: ["CallbackFunction", "CaptchaType", "Palette", "Theme", "WidgetApi"],
 		loadProviderClass: () => loadProviderClass("prosopo"),
 	},
 	{

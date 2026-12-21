@@ -36,6 +36,7 @@
 
 	function handleReset() {
 		captchaRef?.reset();
+		solved.set(false);
 		response.set(null);
 	}
 
@@ -68,7 +69,7 @@
 		provider="prosopo"
 		component={Prosopo}
 		bind:this={captchaRef}
-		sitekey="5Hxxxxxxxxxxxxxxxxxxx_xxx"
+		sitekey="5EARALUe4HXQwKo5KanZSGGKqJV4VTaytpezFwv8ZHbZewmh"
 		{options}
 		onready={onReady}
 		onerror={onError}
