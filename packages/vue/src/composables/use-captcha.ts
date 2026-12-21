@@ -9,28 +9,6 @@ export function useCaptcha<TResponse = string, THandle extends CaptchaHandle<TRe
 		ready: false,
 	});
 
-	const execute = async (): Promise<void> => {
-		if (captchaRef.value) {
-			await captchaRef.value.execute();
-		}
-	};
-
-	const reset = (): void => {
-		if (captchaRef.value) {
-			captchaRef.value.reset();
-		}
-	};
-
-	const destroy = (): void => {
-		if (captchaRef.value) {
-			captchaRef.value.destroy();
-		}
-	};
-
-	const getResponse = (): TResponse | undefined => {
-		return captchaRef.value?.getResponse();
-	};
-
 	watch(
 		captchaRef,
 		(handle) => {
@@ -44,10 +22,10 @@ export function useCaptcha<TResponse = string, THandle extends CaptchaHandle<TRe
 	return {
 		captchaRef,
 		state,
-		execute,
-		reset,
-		destroy,
-		getResponse,
+		execute: async () => captchaRef.value?.execute(),
+		reset: () => captchaRef.value?.reset(),
+		destroy: () => captchaRef.value?.destroy(),
+		getResponse: () => captchaRef.value?.getResponse(),
 	};
 }
 

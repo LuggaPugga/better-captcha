@@ -93,10 +93,6 @@
 		}
 	});
 
-	async function renderCaptcha(): Promise<void> {
-		await controller.render();
-	}
-
 	onDestroy(() => {
 		controller.cleanup();
 		unsubscribeState();
@@ -107,7 +103,7 @@
 	export const destroy = () => controller.cleanup();
 	export const getResponse = () => controller.getHandle().getResponse();
 	export const getComponentState = () => controllerState;
-	export const render = () => renderCaptcha();
+	export const render = () => controller.render();
 
 	const elementId = $derived(
 		widgetId != null ? `better-captcha-${widgetId}` : "better-captcha-loading",

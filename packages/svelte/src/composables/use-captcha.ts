@@ -18,35 +18,13 @@ export function useCaptcha<
 		}
 	});
 
-	const execute = async (): Promise<void> => {
-		const handle = get(captchaRef);
-		if (handle) {
-			await handle.execute();
-		}
-	};
-
-	const reset = (): void => {
-		const handle = get(captchaRef);
-		handle?.reset();
-	};
-
-	const destroy = (): void => {
-		const handle = get(captchaRef);
-		handle?.destroy();
-	};
-
-	const getResponse = (): TResponse | undefined => {
-		const handle = get(captchaRef);
-		return handle?.getResponse();
-	};
-
 	return {
 		captchaRef,
 		state,
-		execute,
-		reset,
-		destroy,
-		getResponse,
+		execute: async () => get(captchaRef)?.execute(),
+		reset: () => get(captchaRef)?.reset(),
+		destroy: () => get(captchaRef)?.destroy(),
+		getResponse: () => get(captchaRef)?.getResponse(),
 	};
 }
 

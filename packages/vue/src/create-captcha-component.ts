@@ -98,11 +98,6 @@ export function createCaptchaComponent<
 				{ deep: true, flush: "post" },
 			);
 
-			const renderCaptcha = async () => {
-				await controller.render();
-				widgetId.value = controller.getWidgetId();
-			};
-
 			onBeforeUnmount(() => {
 				controller.cleanup();
 				unsubscribeState();
@@ -112,7 +107,7 @@ export function createCaptchaComponent<
 				execute: () => controller.getHandle().execute(),
 				reset: () => controller.getHandle().reset(),
 				destroy: () => controller.cleanup(),
-				render: renderCaptcha,
+				render: () => controller.render(),
 				getResponse: () => controller.getHandle().getResponse(),
 				getComponentState: () => state.value,
 			});
