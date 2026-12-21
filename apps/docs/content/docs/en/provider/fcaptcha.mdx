@@ -1,0 +1,144 @@
+---
+title: FCaptcha
+description: Self-hosted, invisible CAPTCHA based on proof of work and browser signals
+---
+
+## About FCaptcha
+
+FCaptcha is an open source CAPTCHA you host yourself. It combines proof of work with browser and interaction signals. This provider uses its invisible mode, so no checkbox is shown.
+
+For more information, visit the [official FCaptcha documentation](https://github.com/WebDecoy/FCaptcha).
+
+## Usage
+
+Deploy an [FCaptcha server](https://github.com/WebDecoy/FCaptcha#try-it-in-60-seconds) and pass its URL as `serverUrl`. The script is loaded from `<serverUrl>/fcaptcha.js`; set `scriptOptions.overrideScriptUrl` if you host it elsewhere.
+
+<Tabs items={['React', 'Preact', 'Qwik', 'SolidJS', 'Vue', 'Svelte', 'Lit']} groupId="framework">
+  <Tab value="React">
+  ```tsx
+  import { FCaptcha } from "@better-captcha/react/provider/fcaptcha";
+
+  <FCaptcha sitekey="your-site-key" options={{ serverUrl: "https://captcha.example.com" }} />
+  ```
+  </Tab>
+
+  <Tab value="Preact">
+  ```tsx
+  import { FCaptcha } from "@better-captcha/preact/provider/fcaptcha";
+
+  <FCaptcha sitekey="your-site-key" options={{ serverUrl: "https://captcha.example.com" }} />
+  ```
+  </Tab>
+
+  <Tab value="Qwik">
+  ```tsx
+  import { component$ } from "@builder.io/qwik";
+  import { FCaptcha } from "@better-captcha/qwik/provider/fcaptcha";
+
+  export default component$(() => (
+    <FCaptcha sitekey="your-site-key" options={{ serverUrl: "https://captcha.example.com" }} />
+  ));
+  ```
+  </Tab>
+
+  <Tab value="SolidJS">
+  ```tsx
+  import { FCaptcha } from "@better-captcha/solidjs/provider/fcaptcha";
+
+  <FCaptcha sitekey="your-site-key" options={{ serverUrl: "https://captcha.example.com" }} />
+  ```
+  </Tab>
+
+  <Tab value="Vue">
+  ```vue
+  <template>
+    <FCaptcha
+      sitekey="your-site-key"
+      :options="{ serverUrl: 'https://captcha.example.com' }"
+    />
+  </template>
+
+  <script setup lang="ts">
+  import { FCaptcha } from "@better-captcha/vue/provider/fcaptcha";
+  </script>
+  ```
+  </Tab>
+
+  <Tab value="Svelte">
+  ```svelte
+  <script lang="ts">
+  import FCaptcha from "@better-captcha/svelte/provider/fcaptcha";
+  </script>
+
+  <FCaptcha sitekey="your-site-key" options={{ serverUrl: "https://captcha.example.com" }} />
+  ```
+  </Tab>
+
+  <Tab value="Lit">
+  ```ts
+  import { FCaptcha } from "@better-captcha/lit/provider/fcaptcha";
+  ```
+
+  ```html
+  <fcaptcha-captcha sitekey="your-site-key" .options=${{ serverUrl: "https://captcha.example.com" }}></fcaptcha-captcha>
+  ```
+  </Tab>
+</Tabs>
+
+### Getting a token
+
+FCaptcha does not run on its own. Call `execute()` when the form is submitted; it rejects if no token was issued.
+
+```tsx
+import { FCaptcha, type FCaptchaHandle } from "@better-captcha/react/provider/fcaptcha";
+import { type FormEvent, useRef, useState } from "react";
+
+// Defined outside the component, as new options re-render the captcha.
+const options = { serverUrl: "https://captcha.example.com", action: "contact" };
+
+export function ContactForm() {
+  const captcha = useRef<FCaptchaHandle>(null);
+  const [ready, setReady] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      await captcha.current?.execute();
+      // Includes the token as `fcaptcha_token`.
+      const response = await fetch("/api/contact", { method: "POST", body: new FormData(form) });
+      if (!response.ok) throw new Error("Submission failed");
+    } catch (error) {
+      console.error(error);
+    } finally {
+      captcha.current?.reset();
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <input type="email" name="email" required />
+      <FCaptcha ref={captcha} sitekey="your-site-key" options={options} onReady={() => setReady(true)} />
+      <button type="submit" disabled={!ready}>Send</button>
+    </form>
+  );
+}
+```
+
+## Configuration
+
+### Provider Options
+
+<AutoTypeTable path="../../packages/core/src/providers/fcaptcha/types.d.ts" name="RenderParameters" />
+
+### Imperative Handle
+
+<AutoTypeTable path="../../packages/core/src/providers/fcaptcha/provider.ts" name="FCaptchaHandle" />
+
+## Best Practices
+
+- **Verify Server-Side**: Send the token to your FCaptcha server's `/siteverify` endpoint and check the hostname and action
+- **Keep the Secret Private**: The verification secret belongs on your backend, never in client code
+- **Handle Errors Gracefully**: `execute()` rejects and calls `onError` when the request fails or takes longer than 60 seconds
+- **Content Security Policy**: Allow your FCaptcha server in `script-src` and `connect-src`, and `blob:` in `worker-src` for the proof of work
+- **Use Fresh Tokens**: Call `execute()` for every submission instead of reusing a token

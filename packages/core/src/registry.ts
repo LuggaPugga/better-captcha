@@ -1,8 +1,8 @@
-import { loadProviderClass } from "./loaders";
+import { loadProviderClass, type ProviderName } from "./loaders";
 import type { RuntimeProviderClass } from "./provider";
 
 export interface ProviderMetadata {
-	name: string;
+	name: ProviderName;
 	componentName: string;
 	providerClassName: string;
 	handleType: string;
@@ -47,6 +47,16 @@ export const PROVIDER_REGISTRY = [
 		renderParamsOmit: '"element" | "sitekey"',
 		extraTypes: [],
 		loadProviderClass: () => loadProviderClass("captcha-fox"),
+	},
+	{
+		name: "fcaptcha",
+		componentName: "FCaptcha",
+		providerClassName: "FCaptchaProvider",
+		handleType: "FCaptchaHandle",
+		renderParamsType: "RenderParameters",
+		renderParamsOmit: "never",
+		extraTypes: [],
+		loadProviderClass: () => loadProviderClass("fcaptcha"),
 	},
 	{
 		name: "friendly-captcha",
@@ -146,6 +156,7 @@ export { getAllProviderNames, isProviderName, loadProviderClass, type ProviderNa
 export type { AltchaHandle } from "./providers/altcha";
 export type { CapWidgetHandle } from "./providers/cap-widget";
 export type { CaptchaFoxHandle } from "./providers/captcha-fox";
+export type { FCaptchaHandle } from "./providers/fcaptcha";
 export type { FriendlyCaptchaHandle } from "./providers/friendly-captcha";
 export type { GeetestHandle } from "./providers/geetest";
 export type { HCaptchaHandle } from "./providers/hcaptcha";
