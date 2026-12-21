@@ -11,6 +11,8 @@ export default defineConfig({
 		"src/providers/*/index.ts",
 	],
 	platform: "browser",
+	// Newer syntax, such as `??=`, would drop browsers this still runs in.
+	target: "es2020",
 	format: "esm",
 	dts: true,
 	clean: true,
