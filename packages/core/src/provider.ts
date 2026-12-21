@@ -84,16 +84,21 @@ export abstract class Provider<
 		this.identifier = identifier;
 	}
 
-	protected async loadProviderScript(
-		options: LoadScriptOptions = {},
-		defaultUrl = this.config.scriptUrl,
-	): Promise<void> {
-		if (this.config.scriptOptions?.autoLoad === false) return;
+	protected async loadProviderScript(options: LoadScriptOptions = {}): Promise<void> {
+		const { scriptUrl, scriptOptions } = this.config;
+		if (scriptOptions?.autoLoad === false) return;
 
-		await loadScript(this.config.scriptOptions?.overrideScriptUrl ?? defaultUrl, {
-			...options,
-			scriptOptions: this.config.scriptOptions,
-		});
+		let src = scriptOptions?.overrideScriptUrl ?? scriptUrl;
+		let { callbackName } = options;
+		if (callbackName) {
+			// Without an onload parameter the provider never calls back and rendering would hang.
+			const url = new URL(src, document.baseURI);
+			callbackName = url.searchParams.get("onload") ?? callbackName;
+			url.searchParams.set("onload", callbackName);
+			src = url.toString();
+		}
+
+		await loadScript(src, { ...options, callbackName, scriptOptions });
 	}
 
 	/** Initialize the provider and load its scripts. */

@@ -1,6 +1,6 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
 import { generateCallbackName } from "../../utils/load-script";
-import { getSystemTheme } from "../../utils/theme";
+import { resolveTheme } from "../../utils/theme";
 import type { HCaptcha, RenderParameters } from "./types";
 
 declare global {
@@ -13,11 +13,11 @@ const HCAPTCHA_ONLOAD_CALLBACK = generateCallbackName("hcaptchaOnload");
 
 export type HCaptchaHandle = CaptchaHandle;
 
-export class HCaptchaProvider extends Provider<RenderParameters, HCaptchaHandle> {
+export class HCaptchaProvider extends Provider<Omit<RenderParameters, "sitekey">, HCaptchaHandle> {
 	constructor(sitekey: string, scriptOptions?: ScriptOptions) {
 		super(
 			{
-				scriptUrl: "https://js.hcaptcha.com/1/api.js",
+				scriptUrl: "https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off",
 				scriptOptions,
 			},
 			sitekey,
@@ -25,42 +25,14 @@ export class HCaptchaProvider extends Provider<RenderParameters, HCaptchaHandle>
 	}
 
 	async init() {
-		await this.loadProviderScript(
-			{ async: true, defer: true, callbackName: HCAPTCHA_ONLOAD_CALLBACK },
-			this.buildScriptUrl(),
-		);
+		await this.loadProviderScript({ async: true, defer: true, callbackName: HCAPTCHA_ONLOAD_CALLBACK });
 	}
 
-	private buildScriptUrl() {
-		const url = new URL(this.config.scriptUrl);
-		url.searchParams.set("render", "explicit");
-		url.searchParams.set("recaptchacompat", "off");
-		url.searchParams.set("onload", HCAPTCHA_ONLOAD_CALLBACK);
-		return url.toString();
-	}
-
-	render(element: HTMLElement, options?: RenderParameters, callbacks?: CaptchaCallbacks) {
-		const resolvedOptions = options ? { ...options } : undefined;
-		if (resolvedOptions?.theme === "auto") {
-			resolvedOptions.theme = getSystemTheme();
-		}
-
-		const renderOptions: RenderParameters = {
-			sitekey: this.identifier,
-			...resolvedOptions,
-		};
-
-		if (callbacks?.onSolve && !renderOptions.callback) {
-			renderOptions.callback = (token: string) => callbacks.onSolve?.(token);
-		}
-		if (callbacks?.onError && !renderOptions["error-callback"]) {
-			renderOptions["error-callback"] = (error?: string | Error) => {
-				callbacks.onError?.(error || "Unknown error");
-			};
-		}
-		if (callbacks?.onReady) {
-			queueMicrotask(() => callbacks.onReady?.());
-		}
+	render(element: HTMLElement, options?: Omit<RenderParameters, "sitekey">, callbacks?: CaptchaCallbacks) {
+		const renderOptions: RenderParameters = { sitekey: this.identifier, ...resolveTheme(options) };
+		renderOptions.callback ??= (token) => callbacks?.onSolve?.(token);
+		renderOptions["error-callback"] ??= (error) => callbacks?.onError?.(error || "Unknown error");
+		queueMicrotask(() => callbacks?.onReady?.());
 
 		return window.hcaptcha.render(element, renderOptions);
 	}

@@ -1,6 +1,6 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
 import { generateCallbackName } from "../../utils/load-script";
-import { getSystemTheme } from "../../utils/theme";
+import { resolveTheme } from "../../utils/theme";
 import type { ReCaptcha, RenderParameters } from "./types";
 
 declare global {
@@ -17,7 +17,7 @@ export class ReCaptchaProvider extends Provider<Omit<RenderParameters, "sitekey"
 	constructor(sitekey: string, scriptOptions?: ScriptOptions) {
 		super(
 			{
-				scriptUrl: "https://www.google.com/recaptcha/api.js",
+				scriptUrl: "https://www.google.com/recaptcha/api.js?render=explicit",
 				scriptOptions,
 			},
 			sitekey,
@@ -25,43 +25,18 @@ export class ReCaptchaProvider extends Provider<Omit<RenderParameters, "sitekey"
 	}
 
 	async init() {
-		await this.loadProviderScript(
-			{ async: true, defer: true, callbackName: RECAPTCHA_ONLOAD_CALLBACK },
-			this.buildScriptUrl(),
-		);
-	}
-
-	private buildScriptUrl() {
-		const url = new URL(this.config.scriptUrl);
-		url.searchParams.set("render", "explicit");
-		url.searchParams.set("onload", RECAPTCHA_ONLOAD_CALLBACK);
-		return url.toString();
+		await this.loadProviderScript({ async: true, defer: true, callbackName: RECAPTCHA_ONLOAD_CALLBACK });
 	}
 
 	async render(element: HTMLElement, options?: Omit<RenderParameters, "sitekey">, callbacks?: CaptchaCallbacks) {
-		const resolvedOptions = options ? { ...options } : undefined;
-		if (resolvedOptions?.theme === "auto") {
-			resolvedOptions.theme = getSystemTheme();
-		}
-
-		const renderOptions: RenderParameters = {
-			sitekey: this.identifier,
-			...resolvedOptions,
-		};
-
-		if (callbacks?.onSolve && !renderOptions.callback) {
-			renderOptions.callback = (response: string) => callbacks.onSolve?.(response);
-		}
-		if (callbacks?.onError && !renderOptions["error-callback"]) {
-			renderOptions["error-callback"] = () => callbacks.onError?.("reCAPTCHA error");
-		}
+		const renderOptions: RenderParameters = { sitekey: this.identifier, ...resolveTheme(options) };
+		renderOptions.callback ??= (response) => callbacks?.onSolve?.(response);
+		renderOptions["error-callback"] ??= () => callbacks?.onError?.("reCAPTCHA error");
 
 		return new Promise<number>((resolve) => {
 			window.grecaptcha.ready(() => {
 				const widgetId = window.grecaptcha.render(element, renderOptions);
-				if (callbacks?.onReady) {
-					queueMicrotask(() => callbacks.onReady?.());
-				}
+				queueMicrotask(() => callbacks?.onReady?.());
 				resolve(widgetId);
 			});
 		});

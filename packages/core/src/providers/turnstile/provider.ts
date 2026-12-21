@@ -26,44 +26,16 @@ export class TurnstileProvider extends Provider<Omit<RenderParameters, "sitekey"
 	}
 
 	async init() {
-		let scriptUrl: string;
-		if (this.config.scriptOptions?.overrideScriptUrl) {
-			const url = new URL(this.config.scriptOptions.overrideScriptUrl);
-			if (!url.searchParams.has("onload")) {
-				url.searchParams.set("onload", TURNSTILE_ONLOAD_CALLBACK);
-			}
-			scriptUrl = url.toString();
-		} else {
-			scriptUrl = this.buildScriptUrl();
-		}
-
-		await this.loadProviderScript({ async: true, defer: true, callbackName: TURNSTILE_ONLOAD_CALLBACK }, scriptUrl);
-	}
-
-	private buildScriptUrl() {
-		const url = new URL(this.config.scriptUrl);
-		url.searchParams.set("onload", TURNSTILE_ONLOAD_CALLBACK);
-		return url.toString();
+		await this.loadProviderScript({ async: true, defer: true, callbackName: TURNSTILE_ONLOAD_CALLBACK });
 	}
 
 	render(element: HTMLElement, options?: Omit<RenderParameters, "sitekey">, callbacks?: CaptchaCallbacks) {
-		const renderOptions: RenderParameters = {
-			sitekey: this.identifier,
-			...options,
-		};
+		const renderOptions: RenderParameters = { sitekey: this.identifier, ...options };
+		renderOptions.callback ??= (token) => callbacks?.onSolve?.(token);
+		renderOptions["error-callback"] ??= (error) => callbacks?.onError?.(error);
+		queueMicrotask(() => callbacks?.onReady?.());
 
-		if (callbacks?.onSolve && !renderOptions.callback) {
-			renderOptions.callback = (token: string) => callbacks.onSolve?.(token);
-		}
-		if (callbacks?.onError && !renderOptions["error-callback"]) {
-			renderOptions["error-callback"] = (error: string) => callbacks.onError?.(error);
-		}
-		if (callbacks?.onReady) {
-			queueMicrotask(() => callbacks.onReady?.());
-		}
-
-		const widgetId = window.turnstile.render(element, renderOptions);
-		return widgetId ?? undefined;
+		return window.turnstile.render(element, renderOptions) ?? undefined;
 	}
 
 	reset(widgetId: string) {
