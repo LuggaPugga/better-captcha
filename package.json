@@ -26,6 +26,8 @@
 		"@biomejs/biome": "2.6.11",
 		"@changesets/changelog-github": "^2.0.1",
 		"@changesets/cli": "^3.2.0",
+		"@mdn/browser-compat-data": "^8.1.14",
+		"acorn": "^8.19.2",
 		"turbo": "^2.11.17",
 		"typescript": "~6.0.3"
 	},

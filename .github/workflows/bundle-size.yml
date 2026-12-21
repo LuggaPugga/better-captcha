@@ -1,0 +1,119 @@
+name: Bundle Size
+
+# Comments the bundle size and browser support changes on a pull request:
+# - every pull request into main, compared with main;
+# - the release pull request, compared with the last release. Release calls
+#   this, as pull requests the changesets action opens with GITHUB_TOKEN do not
+#   trigger pull_request workflows.
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_call:
+    inputs:
+      pr-number:
+        description: Release pull request to comment on
+        required: true
+        type: string
+
+jobs:
+  bundle-size:
+    name: Bundle size
+    # The release pull request is compared with the last release instead.
+    if: github.event_name != 'pull_request' || github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: bundle-size-${{ inputs.pr-number || github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR: ${{ inputs.pr-number || github.event.pull_request.number }}
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Find Base
+        id: base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "ref=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "label=$BASE_REF@${BASE_SHA:0:7}" >> "$GITHUB_OUTPUT"
+            echo "description=the base branch" >> "$GITHUB_OUTPUT"
+          else
+            tag=$(git describe --tags --abbrev=0 --match '@better-captcha/core@*')
+            echo "ref=$tag" >> "$GITHUB_OUTPUT"
+            echo "label=$tag" >> "$GITHUB_OUTPUT"
+            echo "description=the last release" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Base
+        env:
+          BASE: ${{ steps.base.outputs.ref }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          cd "$RUNNER_TEMP/base"
+          bun install --frozen-lockfile
+          bun run build:packages
+
+      - name: Build Current
+        run: |
+          bun install --frozen-lockfile
+          bun run build:packages
+
+      - name: Measure
+        env:
+          BASE_LABEL: ${{ steps.base.outputs.label }}
+          BASE_DESCRIPTION: ${{ steps.base.outputs.description }}
+        run: |
+          for report in bundle-size browser-support; do
+            bun "scripts/$report.mjs" measure "$RUNNER_TEMP/base" "$RUNNER_TEMP/$report-base.json"
+            bun "scripts/$report.mjs" measure . "$RUNNER_TEMP/$report-head.json"
+            bun "scripts/$report.mjs" compare "$RUNNER_TEMP/$report-base.json" "$RUNNER_TEMP/$report-head.json" "$BASE_LABEL" "$BASE_DESCRIPTION" > "$RUNNER_TEMP/$report.md"
+            cat "$RUNNER_TEMP/$report.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      # Pull requests from forks get a read-only token; the report is still in
+      # the job summary.
+      - name: Comment on Pull Request
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Creates the comment that starts with the report's marker, or updates it.
+          comment() {
+            file="$RUNNER_TEMP/$1.md"
+            id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+              --jq ".[] | select(.body | startswith(\"<!-- $1-report -->\")) | .id" | head -n1)
+            if [ -n "$id" ]; then
+              gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$file"
+            elif [ "$2" != "only-update" ]; then
+              gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$file"
+            fi
+          }
+          comment bundle-size
+          # Browser support gets its own comment, and only once a minimum moves.
+          # A comment already there is still updated when the change is undone.
+          if grep -q '^No changes\.$' "$RUNNER_TEMP/browser-support.md"; then
+            comment browser-support only-update
+          else
+            comment browser-support
+          fi

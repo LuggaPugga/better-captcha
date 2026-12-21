@@ -11,6 +11,8 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    outputs:
+      pr-number: ${{ steps.changesets.outputs.pr-number }}
     permissions:
       contents: write
       pull-requests: write
@@ -49,3 +51,17 @@ jobs:
           pr-title: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Comments the size and browser support changes since the last release on the
+  # release pull request. It runs here, as pull requests the changesets action
+  # opens with GITHUB_TOKEN do not trigger pull_request workflows.
+  bundle-size:
+    name: Bundle size
+    needs: release
+    if: needs.release.outputs.pr-number != ''
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/bundle-size.yml
+    with:
+      pr-number: ${{ needs.release.outputs.pr-number }}

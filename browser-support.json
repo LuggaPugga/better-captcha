@@ -1,0 +1,5 @@
+{
+	"optional": {
+		"api.URL.URL": "Always called with a base. Safari before 14.1 only fails when the base is undefined."
+	}
+}
