@@ -1,5 +1,6 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
-import { getSystemTheme } from "../../utils/theme";
+import { resolveTheme } from "../../utils/theme";
+import { createWidgetId } from "../../utils/widget-id";
 import type { PrivateCaptcha, RenderParameters } from "./types";
 
 declare global {
@@ -15,15 +16,15 @@ export type PrivateCaptchaHandle = CaptchaHandle & {
 };
 
 export class PrivateCaptchaProvider extends Provider<Omit<RenderParameters, "sitekey">, PrivateCaptchaHandle> {
-	private widgetMap = new Map<string, PrivateCaptcha.CaptchaWidget>();
-	private callbackMap = new Map<string, string[]>();
-	private elementMap = new Map<string, HTMLElement>();
-	private widgetIdCounter = 0;
+	private widgetMap = new Map<
+		string,
+		{ widget: PrivateCaptcha.CaptchaWidget; element: HTMLElement; callbackNames: string[] }
+	>();
 
 	constructor(sitekey: string, scriptOptions?: ScriptOptions) {
 		super(
 			{
-				scriptUrl: "https://cdn.privatecaptcha.com/widget/js/privatecaptcha.js",
+				scriptUrl: "https://cdn.privatecaptcha.com/widget/js/privatecaptcha.js?render=explicit",
 				scriptOptions,
 			},
 			sitekey,
@@ -31,153 +32,66 @@ export class PrivateCaptchaProvider extends Provider<Omit<RenderParameters, "sit
 	}
 
 	async init() {
-		await this.loadProviderScript({ async: true, defer: true }, this.buildScriptUrl());
-	}
-
-	private buildScriptUrl() {
-		const url = new URL(this.config.scriptUrl);
-		url.searchParams.set("render", "explicit");
-		return url.toString();
-	}
-
-	private generateWidgetId(element: HTMLElement): string {
-		if (element.id && !this.widgetMap.has(element.id)) {
-			return element.id;
-		}
-
-		return `private-captcha-${++this.widgetIdCounter}`;
-	}
-
-	private setupCallbacks(
-		widgetId: string,
-		callbacks: {
-			onInit?: (detail: PrivateCaptcha.CaptchaEventDetail) => void;
-			onError?: (detail: PrivateCaptcha.CaptchaEventDetail) => void;
-			onStart?: (detail: PrivateCaptcha.CaptchaEventDetail) => void;
-			onFinish?: (detail: PrivateCaptcha.CaptchaEventDetail) => void;
-		},
-	): string[] {
-		const callbackNames: string[] = [];
-		const element = this.elementMap.get(widgetId);
-
-		if (!element) return callbackNames;
-
-		const callbackTypes = [
-			{ key: "onInit" as const, attr: "data-init-callback" },
-			{ key: "onError" as const, attr: "data-errored-callback" },
-			{ key: "onStart" as const, attr: "data-started-callback" },
-			{ key: "onFinish" as const, attr: "data-finished-callback" },
-		] as const;
-
-		for (const { key, attr } of callbackTypes) {
-			const callback = callbacks[key];
-			if (callback) {
-				const callbackName = `pc_${widgetId}_${key}`;
-				window[callbackName] = callback;
-				element.setAttribute(attr, callbackName);
-				callbackNames.push(callbackName);
-			}
-		}
-
-		return callbackNames;
+		await this.loadProviderScript({ async: true, defer: true });
 	}
 
 	render(element: HTMLElement, options?: Omit<RenderParameters, "sitekey">, callbacks?: CaptchaCallbacks) {
-		const { onInit, onError, onStart, onFinish, ...restOptions } = options || {};
-		const widgetOptions = { ...restOptions };
-		if (widgetOptions.theme === "auto") {
-			widgetOptions.theme = getSystemTheme();
-		}
-		const widgetId = this.generateWidgetId(element);
+		const { onInit, onError, onStart, onFinish, ...widgetOptions } = resolveTheme(options);
+		element.id ||= createWidgetId("private-captcha");
+		const widgetId = element.id;
 
-		if (!element.id) {
-			element.id = widgetId;
-		}
-
-		this.elementMap.set(widgetId, element);
-
+		// The widget only takes callbacks as names of global functions.
+		const callbackNames: string[] = [];
 		const nativeCallbacks = {
-			onInit: onInit || (callbacks?.onReady ? () => callbacks.onReady?.() : undefined),
-			onError:
-				onError ||
-				(callbacks?.onError
-					? (_detail: PrivateCaptcha.CaptchaEventDetail) => {
-							callbacks.onError?.("Private Captcha error");
-						}
-					: undefined),
-			onStart,
-			onFinish:
-				onFinish ||
-				(callbacks?.onSolve
-					? (_detail: PrivateCaptcha.CaptchaEventDetail) => {
-							const token = this.getResponse(widgetId);
-							callbacks.onSolve?.(token);
-						}
-					: undefined),
+			init: onInit ?? (() => callbacks?.onReady?.()),
+			errored: onError ?? (() => callbacks?.onError?.("Private Captcha error")),
+			started: onStart,
+			finished: onFinish ?? (() => callbacks?.onSolve?.(this.getResponse(widgetId))),
 		};
+		for (const [event, callback] of Object.entries(nativeCallbacks)) {
+			if (!callback) continue;
+			const name = `pc_${widgetId}_${event}`;
+			window[name] = callback;
+			element.setAttribute(`data-${event}-callback`, name);
+			callbackNames.push(name);
+		}
 
-		const callbackNames = this.setupCallbacks(widgetId, nativeCallbacks);
-
-		const widget = window.privateCaptcha.render(element, {
-			sitekey: this.identifier,
-			...widgetOptions,
-		});
-
+		const widget = window.privateCaptcha.render(element, { sitekey: this.identifier, ...widgetOptions });
 		if (!widget) {
-			this.elementMap.delete(widgetId);
+			for (const name of callbackNames) delete window[name];
 			return undefined;
 		}
 
-		this.widgetMap.set(widgetId, widget);
-		this.callbackMap.set(widgetId, callbackNames);
-
+		this.widgetMap.set(widgetId, { widget, element, callbackNames });
 		return widgetId;
 	}
 
 	reset(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			widget.reset({ sitekey: this.identifier });
-		}
+		this.widgetMap.get(widgetId)?.widget.reset({ sitekey: this.identifier });
 	}
 
 	async execute(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			await widget.execute();
-		}
+		await this.widgetMap.get(widgetId)?.widget.execute();
 	}
 
 	destroy(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			const element = this.elementMap.get(widgetId);
-			element?.remove();
-		}
+		const entry = this.widgetMap.get(widgetId);
+		if (!entry) return;
 
-		const callbackNames = this.callbackMap.get(widgetId);
-		if (callbackNames) {
-			for (const name of callbackNames) {
-				delete window[name];
-			}
-			this.callbackMap.delete(widgetId);
-		}
-
+		entry.element.remove();
+		for (const name of entry.callbackNames) delete window[name];
 		this.widgetMap.delete(widgetId);
-		this.elementMap.delete(widgetId);
 	}
 
 	getResponse(widgetId: string): string {
-		const widget = this.widgetMap.get(widgetId);
-		return widget?.solution() ?? "";
+		return this.widgetMap.get(widgetId)?.widget.solution() ?? "";
 	}
 
 	getHandle(widgetId: string): PrivateCaptchaHandle {
-		const widget = this.widgetMap.get(widgetId);
 		return {
 			...this.getCommonHandle(widgetId),
-			solution: () => widget?.solution() ?? "",
-			updateStyles: () => widget?.updateStyles(),
+			solution: () => this.getResponse(widgetId),
+			updateStyles: () => this.widgetMap.get(widgetId)?.widget.updateStyles(),
 		};
 	}
 }
