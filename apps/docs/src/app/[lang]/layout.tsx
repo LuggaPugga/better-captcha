@@ -1,5 +1,6 @@
 import "@/app/global.css";
 import Analytics from "@/components/analytics";
+import SearchDialog from "@/components/search-dialog";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { Inter } from "next/font/google";
@@ -16,7 +17,9 @@ export default async function Layout({ params, children }: { params: Promise<{ l
     <html lang={lang} className={inter.className} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen">
         <Analytics />
-        <RootProvider i18n={i18nProvider(translations, lang)}>{children}</RootProvider>
+        <RootProvider i18n={i18nProvider(translations, lang)} search={{ SearchDialog }}>
+          {children}
+        </RootProvider>
       </body>
     </html>
   );
