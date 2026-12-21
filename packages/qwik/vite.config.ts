@@ -16,6 +16,7 @@ export default defineConfig({
         `${entryName}.qwik.${format === "es" ? "mjs" : "cjs"}`,
     },
     rollupOptions: {
+      external: [/^@better-captcha\/core/, /^@builder\.io\/qwik/],
       output: {
         preserveModules: true,
         preserveModulesRoot: "src",
