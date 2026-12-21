@@ -10,19 +10,15 @@ declare global {
 
 export type ReCaptchaV3Handle = CaptchaHandle;
 
-interface TokenCache {
-	token: string;
-	timestamp: number;
-}
+const TOKEN_LIFETIME = 2 * 60 * 1000;
 
 export class ReCaptchaV3Provider extends Provider<RenderParameters, ReCaptchaV3Handle> {
-	private tokenCache = new Map<string, TokenCache>();
-	private readonly TOKEN_CACHE_DURATION = 2 * 60 * 1000;
+	private tokens = new Map<string, { token: string; expiresAt: number }>();
 
 	constructor(sitekey: string, scriptOptions?: ScriptOptions) {
 		super(
 			{
-				scriptUrl: "https://www.google.com/recaptcha/api.js",
+				scriptUrl: `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(sitekey)}`,
 				scriptOptions,
 			},
 			sitekey,
@@ -30,104 +26,45 @@ export class ReCaptchaV3Provider extends Provider<RenderParameters, ReCaptchaV3H
 	}
 
 	async init() {
-		await this.loadProviderScript({ async: true, defer: true }, this.buildScriptUrl());
-	}
-
-	private buildScriptUrl() {
-		const url = new URL(this.config.scriptUrl);
-		url.searchParams.set("render", this.identifier);
-		return url.toString();
+		await this.loadProviderScript({ async: true, defer: true });
 	}
 
 	private async executeToken(action: string): Promise<string> {
 		const token = await window.grecaptcha.execute(this.identifier, { action });
-		if (!token || typeof token !== "string" || token.trim() === "") {
+		if (typeof token !== "string" || !token.trim()) {
 			throw new Error("reCAPTCHA v3 returned an invalid token");
 		}
+		this.tokens.set(action, { token, expiresAt: Date.now() + TOKEN_LIFETIME });
 		return token;
 	}
 
 	async render(_element: HTMLElement, options?: RenderParameters, callbacks?: CaptchaCallbacks): Promise<string> {
-		if (!options?.action) {
-			throw new Error("reCAPTCHA v3 requires an 'action' parameter");
-		}
+		const action = options?.action;
+		if (!action) throw new Error("reCAPTCHA v3 requires an 'action' parameter");
 
-		const cacheKey = options.action;
-		const cached = this.tokenCache.get(cacheKey);
-		const now = Date.now();
-
-		if (cached && now - cached.timestamp < this.TOKEN_CACHE_DURATION && cached.token) {
-			if (callbacks?.onReady) {
-				queueMicrotask(() => callbacks.onReady?.());
-			}
-			if (callbacks?.onSolve) {
-				queueMicrotask(() => callbacks.onSolve?.(cached.token));
-			}
-			return cacheKey;
-		}
-
-		return new Promise<string>((resolve, reject) => {
-			window.grecaptcha.ready(async () => {
-				try {
-					const token = await this.executeToken(options.action);
-
-					this.tokenCache.set(cacheKey, {
-						token,
-						timestamp: Date.now(),
-					});
-
-					if (callbacks?.onReady) {
-						queueMicrotask(() => callbacks.onReady?.());
-					}
-					if (callbacks?.onSolve) {
-						queueMicrotask(() => callbacks.onSolve?.(token));
-					}
-
-					resolve(cacheKey);
-				} catch (error) {
-					const errorMessage = error instanceof Error ? error : "reCAPTCHA v3 execution failed";
-					if (callbacks?.onError) {
-						callbacks.onError(errorMessage);
-					}
-					reject(error);
-				}
-			});
+		await new Promise<void>((resolve) => window.grecaptcha.ready(resolve));
+		const token = await this.executeToken(action);
+		queueMicrotask(() => {
+			callbacks?.onReady?.();
+			callbacks?.onSolve?.(token);
 		});
+		return action;
 	}
 
 	reset(widgetId: string) {
-		this.tokenCache.delete(widgetId);
+		this.tokens.delete(widgetId);
 	}
 
 	async execute(widgetId: string): Promise<void> {
-		try {
-			const token = await this.executeToken(widgetId);
-
-			this.tokenCache.set(widgetId, {
-				token,
-				timestamp: Date.now(),
-			});
-		} catch (error) {
-			throw error instanceof Error ? error : new Error("reCAPTCHA v3 execution failed");
-		}
+		await this.executeToken(widgetId);
 	}
 
 	destroy(widgetId: string) {
-		this.tokenCache.delete(widgetId);
+		this.tokens.delete(widgetId);
 	}
 
 	getResponse(widgetId: string): string {
-		const cached = this.tokenCache.get(widgetId);
-		if (!cached) {
-			return "";
-		}
-
-		const now = Date.now();
-		if (now - cached.timestamp >= this.TOKEN_CACHE_DURATION) {
-			this.tokenCache.delete(widgetId);
-			return "";
-		}
-
-		return cached.token;
+		const entry = this.tokens.get(widgetId);
+		return entry && Date.now() < entry.expiresAt ? entry.token : "";
 	}
 }
