@@ -1,4 +1,4 @@
-import { defineConfig, defineDocs, metaSchema } from "fumadocs-mdx/config";
+import { defineConfig } from "fumadocs-mdx/config";
 import {
 	createFileSystemGeneratorCache,
 	createGenerator,
@@ -8,19 +8,6 @@ import {
 const generator = createGenerator({
 	// recommended: choose a directory for cache
 	cache: createFileSystemGeneratorCache(".next/fumadocs-typescript"),
-});
-
-// You can customise Zod schemas for frontmatter and `meta.json` here
-// see https://fumadocs.vercel.app/docs/mdx/collections#define-docs
-export const docs = defineDocs({
-	docs: {
-		postprocess: {
-			includeProcessedMarkdown: true,
-		},
-	},
-	meta: {
-		schema: metaSchema,
-	},
 });
 
 export default defineConfig({

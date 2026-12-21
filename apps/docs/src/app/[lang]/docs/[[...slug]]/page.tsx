@@ -1,5 +1,5 @@
 
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 import { notFound } from "next/navigation";
 import { LLMCopyButton, ViewOptions } from "@/components/fumadocs/page-actions";
 import { source } from "@/lib/source";
@@ -10,10 +10,10 @@ export default async function Page(props: { params: Promise<{ lang?: string; slu
 	const page = source.getPage(params.slug, params.lang);
 	if (!page) notFound();
 
-	const MDXContent = page.data.body;
+	const { body: MDXContent, toc } = await page.data.load();
 
 	return (
-		<DocsPage toc={page.data.toc} full={page.data.full}>
+		<DocsPage toc={toc} full={page.data.full}>
 			<DocsTitle>{page.data.title}</DocsTitle>
 			<DocsDescription>{page.data.description}</DocsDescription>
 			<div className="flex flex-row gap-2 items-center border-b pb-6 -mt-6!">

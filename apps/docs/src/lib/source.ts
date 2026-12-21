@@ -2,8 +2,10 @@ import { SiLit, SiNpm, SiPreact, SiQwik, SiReact, SiSolid, SiSvelte, SiVuedotjs 
 import { loader } from "fumadocs-core/source";
 import { icons } from "lucide-react";
 import { createElement } from "react";
-import { docs } from 'fumadocs-mdx:collections/server';
+import { defineDocs } from "fumadocs-mdx/macro";
 import { i18n } from '@/lib/i18n';
+
+const docs = defineDocs({ dir: "content/docs" });
 
 export const source = loader({
 	i18n,

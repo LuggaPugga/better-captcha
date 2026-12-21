@@ -71,14 +71,14 @@
 	},
 	"devDependencies": {
 		"@better-captcha/tests": "workspace:*",
-		"@playwright/test": "^1.64.1",
-		"@solidjs/compiler": "2.0.1",
-		"@solidjs/web": "^2.0.0",
-		"@types/bun": "1.4.4",
-		"@types/node": "26.6.5",
-		"playwright": "^1.64.1",
-		"solid-js": "^2.0.0",
-		"tsdown": "^0.23.2",
-		"unplugin": "^3.4.0"
+		"@playwright/test": "^1.66.1",
+		"@solidjs/compiler": "2.0.5",
+		"@solidjs/web": "^2.0.6",
+		"@types/bun": "1.5.0",
+		"@types/node": "26.6.12",
+		"playwright": "^1.66.1",
+		"solid-js": "^2.0.6",
+		"tsdown": "^0.23.11",
+		"unplugin": "^3.8.0"
 	}
 }

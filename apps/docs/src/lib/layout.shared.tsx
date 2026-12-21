@@ -5,13 +5,14 @@ import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 export const translations = i18n
   .translations()
   .extend(uiTranslations())
-  .add('ui', {
+  .add({
     en: {
       displayName: 'English',
     },
     cn: {
       displayName: '简体中文',
-      search: '搜索文档',
+      'Search(search dialog)': '搜索文档',
+      'Search(search trigger)': '搜索文档',
     },
   });
 
@@ -20,6 +21,5 @@ export function baseOptions(_locale: string): BaseLayoutProps {
     nav: {
       title: "Better Captcha",
     },
-    i18n: true,
   };
 }
