@@ -1,4 +1,4 @@
-import { SiLit, SiNpm, SiPreact, SiQwik, SiReact, SiSolid, SiSvelte, SiVuedotjs } from "@icons-pack/react-simple-icons";
+import { SiLit, SiPreact, SiQwik, SiReact, SiSolid, SiSvelte, SiVuedotjs } from "@icons-pack/react-simple-icons";
 import { loader } from "fumadocs-core/source";
 import { icons } from "lucide-react";
 import { createElement } from "react";
@@ -13,7 +13,6 @@ export const source = loader({
 	source: docs.toFumadocsSource(),
 	icon(icon: string | undefined) {
 		if (!icon) return;
-		if (icon === "npm") return createElement(SiNpm);
 		if (icon === "react") return createElement(SiReact);
 		if (icon === "vue") return createElement(SiVuedotjs);
 		if (icon === "svelte") return createElement(SiSvelte);
