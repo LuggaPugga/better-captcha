@@ -1,5 +1,5 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
-import { getSystemTheme } from "../../utils/theme";
+import { resolveTheme } from "../../utils/theme";
 import type { RenderParameters, WidgetApi } from "./types";
 
 declare global {
@@ -26,25 +26,10 @@ export class CaptchaFoxProvider extends Provider<Omit<RenderParameters, "element
 	}
 
 	render(element: HTMLElement, options?: Omit<RenderParameters, "element" | "sitekey">, callbacks?: CaptchaCallbacks) {
-		const resolvedOptions = options ? { ...options } : undefined;
-		if (resolvedOptions?.theme === "auto") {
-			resolvedOptions.theme = getSystemTheme();
-		}
-
-		const renderOptions: RenderParameters = {
-			sitekey: this.identifier,
-			...resolvedOptions,
-		};
-
-		if (callbacks?.onSolve && !renderOptions.onVerify) {
-			renderOptions.onVerify = (token: string) => callbacks.onSolve?.(token);
-		}
-		if (callbacks?.onError && !renderOptions.onError) {
-			renderOptions.onError = (error?: Error | string) => callbacks.onError?.(error || "Unknown error");
-		}
-		if (callbacks?.onReady) {
-			queueMicrotask(() => callbacks.onReady?.());
-		}
+		const renderOptions: RenderParameters = { sitekey: this.identifier, ...resolveTheme(options) };
+		renderOptions.onVerify ??= (token) => callbacks?.onSolve?.(token);
+		renderOptions.onError ??= (error) => callbacks?.onError?.(error || "Unknown error");
+		queueMicrotask(() => callbacks?.onReady?.());
 
 		return window.captchafox?.render(element, renderOptions);
 	}

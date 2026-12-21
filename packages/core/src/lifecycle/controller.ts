@@ -77,7 +77,7 @@ export class CaptchaController<
 			return;
 		}
 
-		this.teardown();
+		this.cleanup();
 		const token = this.renderToken;
 		this.updateState({ loading: true, error: null, ready: false });
 
@@ -142,10 +142,6 @@ export class CaptchaController<
 
 	/** Invalidates pending renders before destroying the current widget. */
 	cleanup(): void {
-		this.teardown();
-	}
-
-	private teardown(): void {
 		this.renderToken++;
 		if (this.provider && this.widgetId != null) {
 			try {
@@ -170,39 +166,25 @@ export class CaptchaController<
 	}
 
 	getHandle(): CaptchaHandle<TResponse> & THandle {
-		if (!this.provider || this.widgetId == null) {
-			return {
-				execute: async () => {
-					if (this.provider && this.widgetId != null) {
-						await this.provider.execute(this.widgetId);
-					}
-				},
-				reset: () => {
-					if (this.provider && this.widgetId != null) {
-						this.provider.reset(this.widgetId);
-					}
-				},
-				destroy: () => {
-					this.cleanup();
-				},
-				render: async () => {
-					await this.render();
-				},
-				getResponse: () => "" as TResponse,
-				getComponentState: () => this.state,
-			} as CaptchaHandle<TResponse> & THandle;
-		}
+		const handle =
+			this.provider && this.widgetId != null
+				? this.provider.getHandle(this.widgetId)
+				: {
+						// Look the widget up on call so a handle taken before rendering keeps working.
+						execute: async () => {
+							if (this.provider && this.widgetId != null) await this.provider.execute(this.widgetId);
+						},
+						reset: () => {
+							if (this.provider && this.widgetId != null) this.provider.reset(this.widgetId);
+						},
+						getResponse: () => "" as TResponse,
+					};
 
-		const baseHandle = this.provider.getHandle(this.widgetId);
 		return {
-			...baseHandle,
+			...handle,
 			getComponentState: () => this.state,
-			destroy: () => {
-				this.cleanup();
-			},
-			render: async () => {
-				await this.render();
-			},
+			destroy: () => this.cleanup(),
+			render: () => this.render(),
 		} as CaptchaHandle<TResponse> & THandle;
 	}
 }

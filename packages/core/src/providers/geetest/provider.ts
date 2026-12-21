@@ -1,4 +1,5 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
+import { createWidgetId } from "../../utils/widget-id";
 import type { Geetest, RenderParameters } from "./types";
 
 export type GeetestHandle = CaptchaHandle<Geetest.ValidateResult | false>;
@@ -10,8 +11,6 @@ export class GeetestProvider extends Provider<
 	Geetest.ValidateResult
 > {
 	private widgetMap = new Map<string, Geetest.Geetest>();
-	private elementMap = new Map<string, HTMLElement>();
-	private widgetIdCounter = 0;
 
 	constructor(captchaId: string, scriptOptions?: ScriptOptions) {
 		super(
@@ -27,54 +26,27 @@ export class GeetestProvider extends Provider<
 		await this.loadProviderScript({ async: true, defer: true });
 	}
 
-	private generateWidgetId(element: HTMLElement): string {
-		if (element.id && !this.widgetMap.has(element.id)) {
-			return element.id;
-		}
-
-		return `geetest-captcha-${++this.widgetIdCounter}`;
-	}
-
 	async render(
 		element: HTMLElement,
 		options?: Omit<RenderParameters, "captchaId">,
 		callbacks?: CaptchaCallbacks<Geetest.ValidateResult>,
 	) {
-		const renderOptions: RenderParameters = {
-			...options,
-			captchaId: this.identifier,
-		};
-
-		const widgetId = this.generateWidgetId(element);
-
-		if (!element.id) {
-			element.id = widgetId;
-		}
-
-		this.elementMap.set(widgetId, element);
+		const renderOptions: RenderParameters = { ...options, captchaId: this.identifier };
+		element.id ||= createWidgetId("geetest-captcha");
+		const widgetId = element.id;
 
 		return new Promise<string>((resolve) => {
 			window.initGeetest4(renderOptions, (captcha: Geetest.Geetest) => {
 				this.widgetMap.set(widgetId, captcha);
 
-				if (renderOptions?.product !== "bind") {
-					captcha.appendTo(element);
-				}
+				if (renderOptions.product !== "bind") captcha.appendTo(element);
 
-				if (callbacks?.onReady) {
-					captcha.onReady(callbacks.onReady);
-				}
-				if (callbacks?.onSolve) {
-					captcha.onSuccess(() => {
-						const result = this.getResponse(widgetId);
-						result && callbacks.onSolve?.(result);
-					});
-				}
-				if (callbacks?.onError) {
-					captcha.onError((error) => {
-						callbacks.onError?.(new Error(error.msg));
-					});
-				}
+				captcha.onReady(() => callbacks?.onReady?.());
+				captcha.onSuccess(() => {
+					const result = captcha.getValidate();
+					if (result) callbacks?.onSolve?.(result);
+				});
+				captcha.onError((error) => callbacks?.onError?.(new Error(error.msg)));
 
 				resolve(widgetId);
 			});
@@ -82,35 +54,19 @@ export class GeetestProvider extends Provider<
 	}
 
 	reset(widgetId: string) {
-		const captcha = this.widgetMap.get(widgetId);
-		if (captcha) {
-			captcha.reset();
-		}
+		this.widgetMap.get(widgetId)?.reset();
 	}
 
 	async execute(widgetId: string) {
-		const captcha = this.widgetMap.get(widgetId);
-		if (captcha) {
-			captcha.showCaptcha();
-		}
+		this.widgetMap.get(widgetId)?.showCaptcha();
 	}
 
 	destroy(widgetId: string) {
-		const element = this.elementMap.get(widgetId);
-		const captcha = this.widgetMap.get(widgetId);
-		if (element) {
-			element.innerHTML = "";
-		}
-		captcha?.destroy();
+		this.widgetMap.get(widgetId)?.destroy();
 		this.widgetMap.delete(widgetId);
-		this.elementMap.delete(widgetId);
 	}
 
 	getResponse(widgetId: string): Geetest.ValidateResult | false {
-		const captcha = this.widgetMap.get(widgetId);
-		if (!captcha) {
-			return false;
-		}
-		return captcha.getValidate();
+		return this.widgetMap.get(widgetId)?.getValidate() ?? false;
 	}
 }

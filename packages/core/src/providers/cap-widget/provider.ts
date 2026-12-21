@@ -1,13 +1,19 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
-import { getSystemTheme } from "../../utils/theme";
-import type {
-	CapErrorEvent,
-	CapProgressEvent,
-	CapResetEvent,
-	CapSolveEvent,
-	CapWidget,
-	RenderParameters,
-} from "./types";
+import { resolveTheme } from "../../utils/theme";
+import { createWidgetId } from "../../utils/widget-id";
+import type { CapErrorEvent, CapSolveEvent, CapWidget, RenderParameters } from "./types";
+
+const EVENT_OPTIONS = new Set(["onsolve", "onprogress", "onreset", "onerror"]);
+
+const DARK_THEME = {
+	background: "#1a1a1a",
+	"border-color": "#4444448f",
+	color: "#e0e0e0",
+	"checkbox-background": "#2a2a2a91",
+	"checkbox-border": "1px solid #666666d1",
+	"spinner-background-color": "#333",
+	"spinner-color": "#fff",
+};
 
 export type CapWidgetHandle = CaptchaHandle;
 
@@ -36,131 +42,52 @@ export class CapWidgetProvider extends Provider<Omit<RenderParameters, "element"
 		const widget = document.createElement("cap-widget") as CapWidget;
 		widget.setAttribute("data-cap-api-endpoint", this.identifier);
 
-		const resolvedOptions = options ? { ...options } : undefined;
-		if (resolvedOptions?.theme === "auto") {
-			resolvedOptions.theme = getSystemTheme();
+		const { theme, ...attributes } = resolveTheme(options);
+		if (theme === "dark") {
+			for (const [name, value] of Object.entries(DARK_THEME)) widget.style.setProperty(`--cap-${name}`, value);
 		}
 
-		if (resolvedOptions?.theme === "dark") {
-			widget.style.setProperty("--cap-background", "#1a1a1a");
-			widget.style.setProperty("--cap-border-color", "#4444448f");
-			widget.style.setProperty("--cap-color", "#e0e0e0");
-			widget.style.setProperty("--cap-checkbox-background", "#2a2a2a91");
-			widget.style.setProperty("--cap-checkbox-border", "1px solid #666666d1");
-			widget.style.setProperty("--cap-spinner-background-color", "#333");
-			widget.style.setProperty("--cap-spinner-color", "#fff");
-		}
+		for (const [key, value] of Object.entries(attributes)) {
+			if (value === undefined || value === null) continue;
 
-		const attributeMap: Record<string, string> = {
-			workerCount: "data-cap-worker-count",
-			hiddenFieldName: "data-cap-hidden-field-name",
-			i18nInitialState: "data-cap-i18n-initial-state",
-			i18nVerifyingLabel: "data-cap-i18n-verifying-label",
-			i18nSolvedLabel: "data-cap-i18n-solved-label",
-			i18nErrorLabel: "data-cap-i18n-error-label",
-			i18nVerifyAriaLabel: "data-cap-i18n-verify-aria-label",
-			i18nVerifyingAriaLabel: "data-cap-i18n-verifying-aria-label",
-			i18nVerifiedAriaLabel: "data-cap-i18n-verified-aria-label",
-			i18nErrorAriaLabel: "data-cap-i18n-error-aria-label",
-			i18nWasmDisabled: "data-cap-i18n-wasm-disabled",
-		};
-
-		const callbackMap: Record<
-			string,
-			{ handler?: (event: CapSolveEvent | CapProgressEvent | CapResetEvent | CapErrorEvent) => void }
-		> = {
-			onsolve: {},
-			onprogress: {},
-			onreset: {},
-			onerror: {},
-		};
-
-		if (options) {
-			for (const [key, value] of Object.entries(options)) {
-				if (value === undefined || value === null || key === "theme") {
-					continue;
-				}
-
-				if (callbackMap[key]) {
-					const callbackInfo = callbackMap[key];
-					if (typeof value === "function") {
-						callbackInfo.handler = value as (
-							event: CapSolveEvent | CapProgressEvent | CapResetEvent | CapErrorEvent,
-						) => void;
-					} else if (typeof value === "string") {
-						widget.setAttribute(key, value);
-					}
-					continue;
-				}
-
-				const attributeName = attributeMap[key] || key;
-				widget.setAttribute(attributeName, String(value));
+			if (!EVENT_OPTIONS.has(key)) {
+				// workerCount -> data-cap-worker-count; names that are already attributes pass through.
+				const name = /[A-Z]/.test(key) ? `data-cap-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}` : key;
+				widget.setAttribute(name, String(value));
+			} else if (typeof value === "function") {
+				widget.addEventListener(key.slice(2), value as EventListener);
+			} else if (typeof value === "string") {
+				widget.setAttribute(key, value);
 			}
 		}
 
-		element.appendChild(widget);
-
-		const widgetId = `cap-widget-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+		const widgetId = createWidgetId("cap-widget");
 		widget.id = widgetId;
 
-		if (callbackMap.onsolve?.handler) {
-			widget.addEventListener("solve", callbackMap.onsolve.handler as (event: CapSolveEvent) => void);
-		}
-		if (callbackMap.onprogress?.handler) {
-			widget.addEventListener("progress", callbackMap.onprogress.handler as (event: CapProgressEvent) => void);
-		}
-		if (callbackMap.onreset?.handler) {
-			widget.addEventListener("reset", callbackMap.onreset.handler as (event: CapResetEvent) => void);
-		}
-		if (callbackMap.onerror?.handler) {
-			widget.addEventListener("error", callbackMap.onerror.handler as (event: CapErrorEvent) => void);
-		}
-
-		if (callbacks?.onSolve) {
-			widget.addEventListener("solve", (event: CapSolveEvent) => {
-				callbacks.onSolve?.(event.detail.token);
-			});
-		}
-		if (callbacks?.onError) {
-			widget.addEventListener("error", (event: CapErrorEvent) => {
-				callbacks.onError?.(event.detail.message);
-			});
-		}
-		if (callbacks?.onReady) {
-			queueMicrotask(() => callbacks.onReady?.());
-		}
+		widget.addEventListener("solve", (event: CapSolveEvent) => callbacks?.onSolve?.(event.detail.token));
+		widget.addEventListener("error", (event: CapErrorEvent) => callbacks?.onError?.(event.detail.message));
+		queueMicrotask(() => callbacks?.onReady?.());
 
 		this.widgetMap.set(widgetId, widget);
+		element.appendChild(widget);
 
 		return widgetId;
 	}
 
 	reset(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			widget.reset();
-		}
+		this.widgetMap.get(widgetId)?.reset();
 	}
 
 	async execute(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			await widget.solve();
-		}
+		await this.widgetMap.get(widgetId)?.solve();
 	}
 
 	destroy(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (!widget) {
-			return;
-		}
-
-		widget.remove();
+		this.widgetMap.get(widgetId)?.remove();
 		this.widgetMap.delete(widgetId);
 	}
 
 	getResponse(widgetId: string): string {
-		const widget = this.widgetMap.get(widgetId);
-		return widget?.token ?? "";
+		return this.widgetMap.get(widgetId)?.token ?? "";
 	}
 }

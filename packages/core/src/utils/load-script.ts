@@ -63,17 +63,11 @@ export class ScriptLoader {
 			defer: options.defer ?? false,
 			type: options.type ?? "text/javascript",
 		});
-		if (options.nonce !== undefined) script.nonce = options.nonce;
-		if (options.integrity !== undefined) script.integrity = options.integrity;
-		if (options.crossOrigin !== undefined) script.crossOrigin = options.crossOrigin;
-		if (options.referrerPolicy !== undefined) script.referrerPolicy = options.referrerPolicy;
-		if (options.fetchPriority !== undefined) {
-			script.fetchPriority = options.fetchPriority;
+		for (const key of ["nonce", "integrity", "crossOrigin", "referrerPolicy", "fetchPriority"] as const) {
+			if (options[key] !== undefined) Object.assign(script, { [key]: options[key] });
 		}
-		if (options.scriptAttributes) {
-			for (const [name, value] of Object.entries(options.scriptAttributes)) {
-				script.setAttribute(name, value);
-			}
+		for (const [name, value] of Object.entries(options.scriptAttributes ?? {})) {
+			script.setAttribute(name, value);
 		}
 
 		return new Promise<void>((resolve, reject) => {

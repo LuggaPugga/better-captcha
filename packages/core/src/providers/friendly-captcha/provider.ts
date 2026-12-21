@@ -36,17 +36,11 @@ export class FriendlyCaptchaProvider extends Provider<
 			...options,
 		});
 
-		if (callbacks?.onSolve) {
-			widget.addEventListener("frc:widget.complete", (event) => {
-				callbacks.onSolve?.(event.detail.response);
-			});
-		}
-		if (callbacks?.onError) {
-			widget.addEventListener("frc:widget.error", (event) => {
-				const error = event.detail.error;
-				callbacks.onError?.(error ? `${error.code}: ${error.detail || ""}` : "Unknown error");
-			});
-		}
+		widget.addEventListener("frc:widget.complete", (event) => callbacks?.onSolve?.(event.detail.response));
+		widget.addEventListener("frc:widget.error", (event) => {
+			const error = event.detail.error;
+			callbacks?.onError?.(error ? `${error.code}: ${error.detail || ""}` : "Unknown error");
+		});
 		if (callbacks?.onReady) {
 			const checkReady = () => {
 				if (widget.getState() === "ready") {

@@ -1,12 +1,8 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
-import type {
-	AltchaErrorEvent,
-	AltchaLoadEvent,
-	AltchaStateChangeEvent,
-	AltchaVerifiedEvent,
-	AltchaWidget,
-	RenderParameters,
-} from "./types";
+import { createWidgetId } from "../../utils/widget-id";
+import type { AltchaStateChangeEvent, AltchaVerifiedEvent, AltchaWidget, RenderParameters } from "./types";
+
+const EVENT_OPTIONS = new Set(["onstatechange", "onverified", "onload", "onerror"]);
 
 export type AltchaHandle = CaptchaHandle;
 
@@ -36,64 +32,18 @@ export class AltchaProvider extends Provider<Omit<RenderParameters, "element">, 
 		const widget = document.createElement("altcha-widget") as AltchaWidget;
 		widget.setAttribute("challengeurl", this.identifier);
 
-		const callbackMap: Record<
-			string,
-			{
-				handler?: (event: AltchaStateChangeEvent | AltchaVerifiedEvent | AltchaLoadEvent | AltchaErrorEvent) => void;
-			}
-		> = {
-			onstatechange: {},
-			onverified: {},
-			onload: {},
-			onerror: {},
-		};
+		for (const [key, value] of Object.entries(options ?? {})) {
+			if (value === undefined || value === null) continue;
 
-		if (options) {
-			for (const [key, value] of Object.entries(options)) {
-				if (value === undefined || value === null) {
-					continue;
-				}
-
-				if (callbackMap[key]) {
-					const callbackInfo = callbackMap[key];
-					if (typeof value === "function") {
-						callbackInfo.handler = value as (
-							event: AltchaStateChangeEvent | AltchaVerifiedEvent | AltchaLoadEvent | AltchaErrorEvent,
-						) => void;
-					}
-					continue;
-				}
-
-				if (typeof value === "boolean") {
-					if (value) {
-						widget.setAttribute(key, "");
-					}
-				} else {
-					widget.setAttribute(key, String(value));
-				}
+			if (EVENT_OPTIONS.has(key)) {
+				if (typeof value === "function") widget.addEventListener(key.slice(2), value as EventListener);
+			} else if (value !== false) {
+				widget.setAttribute(key, value === true ? "" : String(value));
 			}
 		}
 
-		element.appendChild(widget);
-
-		const widgetId = `altcha-widget-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+		const widgetId = createWidgetId("altcha-widget");
 		widget.id = widgetId;
-
-		if (callbackMap.onstatechange?.handler) {
-			widget.addEventListener(
-				"statechange",
-				callbackMap.onstatechange.handler as (event: AltchaStateChangeEvent) => void,
-			);
-		}
-		if (callbackMap.onverified?.handler) {
-			widget.addEventListener("verified", callbackMap.onverified.handler as (event: AltchaVerifiedEvent) => void);
-		}
-		if (callbackMap.onload?.handler) {
-			widget.addEventListener("load", callbackMap.onload.handler as (event: AltchaLoadEvent) => void);
-		}
-		if (callbackMap.onerror?.handler) {
-			widget.addEventListener("error", callbackMap.onerror.handler as (event: AltchaErrorEvent) => void);
-		}
 
 		widget.addEventListener("verified", (event: AltchaVerifiedEvent) => {
 			this.responseMap.set(widgetId, event.detail.payload);
@@ -106,39 +56,25 @@ export class AltchaProvider extends Provider<Omit<RenderParameters, "element">, 
 			}
 		});
 
-		if (callbacks?.onReady) {
-			widget.addEventListener("load", () => {
-				callbacks.onReady?.();
-			});
-		}
+		widget.addEventListener("load", () => callbacks?.onReady?.());
 
 		this.widgetMap.set(widgetId, widget);
+		element.appendChild(widget);
 
 		return widgetId;
 	}
 
 	reset(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			widget.reset();
-			this.responseMap.delete(widgetId);
-		}
+		this.widgetMap.get(widgetId)?.reset();
+		this.responseMap.delete(widgetId);
 	}
 
 	async execute(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (widget) {
-			await widget.verify();
-		}
+		await this.widgetMap.get(widgetId)?.verify();
 	}
 
 	destroy(widgetId: string) {
-		const widget = this.widgetMap.get(widgetId);
-		if (!widget) {
-			return;
-		}
-
-		widget.remove();
+		this.widgetMap.get(widgetId)?.remove();
 		this.widgetMap.delete(widgetId);
 		this.responseMap.delete(widgetId);
 	}

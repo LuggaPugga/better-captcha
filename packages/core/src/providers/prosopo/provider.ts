@@ -1,5 +1,6 @@
 import { type CaptchaCallbacks, type CaptchaHandle, Provider, type ScriptOptions } from "../../provider";
-import { getSystemTheme } from "../../utils/theme";
+import { resolveTheme } from "../../utils/theme";
+import { createWidgetId } from "../../utils/widget-id";
 import type { RenderParameters, WidgetApi } from "./types";
 
 declare global {
@@ -10,9 +11,13 @@ declare global {
 
 export type ProsopoHandle = CaptchaHandle;
 
-export class ProsopoProvider extends Provider<Omit<RenderParameters, "siteKey">, ProsopoHandle> {
-	private widgetId: string | null = null;
+/** Prosopo accepts callbacks as functions or as names of global functions. */
+function invokeCallback(callback: unknown, output: string) {
+	const fn = typeof callback === "string" ? (globalThis as Record<string, unknown>)[callback] : callback;
+	if (typeof fn === "function") fn(output);
+}
 
+export class ProsopoProvider extends Provider<Omit<RenderParameters, "siteKey">, ProsopoHandle> {
 	constructor(sitekey: string, scriptOptions?: ScriptOptions) {
 		super(
 			{
@@ -28,54 +33,24 @@ export class ProsopoProvider extends Provider<Omit<RenderParameters, "siteKey">,
 	}
 
 	render(element: HTMLElement, options?: Omit<RenderParameters, "siteKey">, callbacks?: CaptchaCallbacks): string {
-		this.widgetId = `prosopo-widget-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-
-		const resolvedOptions = options ? { ...options } : undefined;
-		if (resolvedOptions?.theme === "auto") {
-			resolvedOptions.theme = getSystemTheme();
-		}
-
+		const resolved = resolveTheme(options);
 		const renderOptions: RenderParameters = {
 			siteKey: this.identifier,
-			...resolvedOptions,
+			...resolved,
+			callback: (output: string) => {
+				invokeCallback(resolved.callback, output);
+				callbacks?.onSolve?.(output);
+			},
+			"error-callback": (output: string) => {
+				invokeCallback(resolved["error-callback"], output);
+				callbacks?.onError?.(output);
+			},
 		};
-
-		if (callbacks?.onSolve) {
-			const existingCallback = renderOptions.callback;
-			renderOptions.callback = (output: string) => {
-				if (typeof existingCallback === "function") {
-					existingCallback(output);
-				} else if (typeof existingCallback === "string") {
-					const existingFn = (globalThis as Record<string, unknown>)[existingCallback];
-					if (typeof existingFn === "function") {
-						(existingFn as (value: string) => void)(output);
-					}
-				}
-				callbacks.onSolve?.(output);
-			};
-		}
-
-		if (callbacks?.onError) {
-			const existingErrorCallback = renderOptions["error-callback"];
-			renderOptions["error-callback"] = (output: string) => {
-				if (typeof existingErrorCallback === "function") {
-					existingErrorCallback(output);
-				} else if (typeof existingErrorCallback === "string") {
-					const existingFn = (globalThis as Record<string, unknown>)[existingErrorCallback];
-					if (typeof existingFn === "function") {
-						(existingFn as (value: string) => void)(output);
-					}
-				}
-				callbacks.onError?.(output);
-			};
-		}
-		if (callbacks?.onReady) {
-			queueMicrotask(() => callbacks.onReady?.());
-		}
+		queueMicrotask(() => callbacks?.onReady?.());
 
 		window.procaptcha?.render(element, renderOptions);
 
-		return this.widgetId;
+		return createWidgetId("prosopo-widget");
 	}
 
 	reset(_widgetId: string): void {
@@ -91,13 +66,9 @@ export class ProsopoProvider extends Provider<Omit<RenderParameters, "siteKey">,
 	}
 
 	destroy(_widgetId: string): void {
-		if (this.widgetId) {
-			if (window.procaptcha?.ready) {
-				window.procaptcha.reset();
-			}
+		if (window.procaptcha?.ready) {
+			window.procaptcha.reset();
 		}
-
-		this.widgetId = null;
 	}
 
 	getResponse(_widgetId: string): string {
