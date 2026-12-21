@@ -1,7 +1,7 @@
 import "@/app/global.css";
 import Analytics from "@/components/analytics";
+import { RootProvider } from "@/components/root-provider";
 import SearchDialog from "@/components/search-dialog";
-import { RootProvider } from "fumadocs-ui/provider/next";
 import { i18nProvider } from 'fumadocs-ui/i18n';
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
