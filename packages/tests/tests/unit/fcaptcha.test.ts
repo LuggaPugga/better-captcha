@@ -92,7 +92,7 @@ test("replaces a stalled session after a timeout", async () => {
 	const id = await render();
 	execute.mockReturnValueOnce(new Promise(() => {}));
 	const execution = provider.execute(id);
-	jest.advanceTimersByTime(30_000);
+	jest.advanceTimersByTime(60_000);
 	await expect(execution).rejects.toThrow("timed out");
 	expect(callbacks.onError).toHaveBeenCalledTimes(1);
 	expect(invisible).toHaveBeenCalledTimes(2);

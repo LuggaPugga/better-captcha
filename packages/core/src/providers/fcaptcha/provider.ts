@@ -18,7 +18,8 @@ interface Widget {
 	pending?: Promise<void>;
 }
 
-const EXECUTION_TIMEOUT = 30_000;
+/** FCaptcha itself can hold back an execution for up to 30 seconds. */
+const EXECUTION_TIMEOUT = 60_000;
 
 export class FCaptchaProvider extends Provider<RenderParameters, FCaptchaHandle> {
 	private widgets = new Map<string, Widget>();
