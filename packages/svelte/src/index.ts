@@ -43,3 +43,4 @@ export type CaptchaComponent<
 > = typeof SvelteComponent<CaptchaProps<TOptions, TSolve, THandle>> & CaptchaComponentMethods<THandle>;
 
 export { type UseCaptchaReturn, useCaptcha } from "./composables/use-captcha";
+export { default as BetterCaptcha } from "./better-captcha.svelte";

@@ -79,7 +79,6 @@
 		"@types/node": "26.6.12",
 		"playwright": "^1.66.1",
 		"solid-js": "^2.0.6",
-		"tsdown": "^0.23.11",
-		"unplugin": "^3.8.0"
+		"tsdown": "^0.23.11"
 	}
 }

@@ -1,5 +1,5 @@
 import { defineConfig } from "tsdown";
-import { rollupPlugin } from "./build-plugin.ts";
+import providerComponents from "./build-plugin.ts";
 
 export default defineConfig({
 	entry: ["src/index.ts", "src/base-captcha.ts", "src/better-captcha.ts"],
@@ -8,8 +8,6 @@ export default defineConfig({
 	dts: true,
 	clean: true,
 	sourcemap: true,
-	minify: false,
-	treeshake: true,
 	ignoreWatch: [".turbo"],
-	plugins: [rollupPlugin()],
+	plugins: [providerComponents],
 });

@@ -1,6 +1,6 @@
 import { qwikVite } from "@builder.io/qwik/optimizer";
 import { defineConfig } from "vite";
-import { dtsEmitterPlugin, unplugin } from "./build-plugin";
+import { providerComponents } from "./build-plugin";
 
 export default defineConfig({
   resolve: {
@@ -22,5 +22,5 @@ export default defineConfig({
       },
     },
   },
-  plugins: [unplugin.vite(), qwikVite(), dtsEmitterPlugin.vite()],
+  plugins: [qwikVite(), providerComponents],
 });

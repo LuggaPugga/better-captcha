@@ -18,9 +18,8 @@ export interface GeneratedFiles {
 	dts: string;
 }
 
-export interface GeneratedAsset {
-	fileName: string;
-	source: string;
+export interface AssetEmitter {
+	emitFile(asset: { type: "asset"; fileName: string; source: string }): unknown;
 }
 
 function lines(...values: Array<string | false | undefined>): string {
@@ -37,7 +36,7 @@ export function generateProviderModule(meta: ProviderMetadata, config: ProviderM
 	);
 }
 
-export function generateProviderModuleDts(meta: ProviderMetadata, config: FrameworkConfig): GeneratedFiles {
+export function generateProviderModuleDts(meta: ProviderMetadata, config: FrameworkConfig): string {
 	const {
 		name,
 		componentName,
@@ -61,27 +60,14 @@ export function generateProviderModuleDts(meta: ProviderMetadata, config: Framew
 			? ` & ${(config.refType ?? "RefAttributes<{handle}>").replace("{handle}", handleType)}`
 			: "";
 
-	return {
-		js: "export {};\n",
-		dts: lines(
-			config.componentTypeImports && `import type ${config.componentTypeImports};`,
-			'import type { CaptchaProps } from "../../index.d.ts";',
-			`import type { ${imports} } from "@better-captcha/core/providers/${name}";`,
-			`export type ${componentName}Props = ${propsType};`,
-			`export declare const ${componentName}: ${config.componentType}<${componentName}Props${refType}>;`,
-			`export type { ${imports} };`,
-		),
-	};
-}
-
-export function generateProviderAggregateModule(
-	providers: readonly ProviderMetadata[],
-	prefix: string,
-): GeneratedFiles {
-	const js = lines(
-		...providers.map(({ componentName, name }) => `export { ${componentName} } from "${prefix}${name}";`),
+	return lines(
+		config.componentTypeImports && `import type ${config.componentTypeImports};`,
+		'import type { CaptchaProps } from "../../index.d.ts";',
+		`import type { ${imports} } from "@better-captcha/core/providers/${name}";`,
+		`export type ${componentName}Props = ${propsType};`,
+		`export declare const ${componentName}: ${config.componentType}<${componentName}Props${refType}>;`,
+		`export type { ${imports} };`,
 	);
-	return { js, dts: js };
 }
 
 export function generateAggregateIndexFile(
@@ -108,23 +94,20 @@ export function generateAggregateIndexFile(
 	return { js, dts };
 }
 
-export function generateProviderAssets(
+/** Rollup-compatible plugin emitting `provider/<name>/index.{js,d.ts}` plus the aggregate `provider/index`. */
+export function providerComponentsPlugin(
 	providers: readonly ProviderMetadata[],
 	generate: (provider: ProviderMetadata) => GeneratedFiles,
-): GeneratedAsset[] {
-	const assets = providers.flatMap((provider) => {
-		const files = generate(provider);
-		const directory = `provider/${provider.name}`;
-		return [
-			{ fileName: `${directory}/index.js`, source: files.js },
-			{ fileName: `${directory}/index.d.ts`, source: files.dts },
-		];
-	});
-	const aggregate = generateAggregateIndexFile(providers);
-
-	return [
-		...assets,
-		{ fileName: "provider/index.js", source: aggregate.js },
-		{ fileName: "provider/index.d.ts", source: aggregate.dts },
-	];
+) {
+	return {
+		name: "better-captcha-generate-components",
+		generateBundle(this: AssetEmitter) {
+			const emit = (path: string, { js, dts }: GeneratedFiles) => {
+				this.emitFile({ type: "asset", fileName: `${path}/index.js`, source: js });
+				this.emitFile({ type: "asset", fileName: `${path}/index.d.ts`, source: dts });
+			};
+			for (const provider of providers) emit(`provider/${provider.name}`, generate(provider));
+			emit("provider", generateAggregateIndexFile(providers));
+		},
+	};
 }

@@ -1,11 +1,9 @@
 import { PROVIDER_REGISTRY, type ProviderMetadata } from "@better-captcha/core";
 import {
 	type FrameworkConfig,
-	generateProviderAssets,
 	generateProviderModuleDts,
+	providerComponentsPlugin,
 } from "@better-captcha/core/utils/build-plugin-utils";
-import type { UnpluginFactory } from "unplugin";
-import { createUnplugin } from "unplugin";
 
 const reactDtsConfig: FrameworkConfig = {
 	componentType: "ForwardRefExoticComponent",
@@ -25,22 +23,7 @@ export const ${provider.componentName} = forwardRef(function ${provider.componen
 `;
 }
 
-export const unpluginFactory: UnpluginFactory<undefined> = () => {
-	return {
-		name: "better-captcha-generate-components",
-		rollup: {
-			generateBundle() {
-				for (const asset of generateProviderAssets(PROVIDER_REGISTRY, (provider) => ({
-					js: generateProviderModule(provider),
-					dts: generateProviderModuleDts(provider, reactDtsConfig).dts,
-				}))) {
-					this.emitFile({ type: "asset", ...asset });
-				}
-			},
-		},
-	};
-};
-
-export const unplugin = createUnplugin(unpluginFactory);
-export default unplugin;
-export const rollupPlugin = unplugin.rollup;
+export default providerComponentsPlugin(PROVIDER_REGISTRY, (provider) => ({
+	js: generateProviderModule(provider),
+	dts: generateProviderModuleDts(provider, reactDtsConfig),
+}));

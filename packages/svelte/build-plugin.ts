@@ -1,12 +1,7 @@
+/// <reference types="node" />
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { PROVIDER_REGISTRY, type ProviderMetadata } from "@better-captcha/core";
-import { generateAggregateIndexFile } from "@better-captcha/core/utils/build-plugin-utils";
-import type { UnpluginFactory } from "unplugin";
-import { createUnplugin } from "unplugin";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+import { type AssetEmitter, providerComponentsPlugin } from "@better-captcha/core/utils/build-plugin-utils";
 
 function generateProviderComponent(meta: ProviderMetadata): string {
 	const {
@@ -19,10 +14,6 @@ function generateProviderComponent(meta: ProviderMetadata): string {
 		identifierProp = "sitekey",
 	} = meta;
 	const solveType = solvePayloadType ?? "string";
-	const identifierPropDef = identifierProp === "endpoint" ? "endpoint: string;" : "sitekey: string;";
-	const identifierBinding = identifierProp === "endpoint" ? "value={endpoint}" : "value={sitekey}";
-	const propsDestructure =
-		identifierProp === "endpoint" ? "{ endpoint, ...rest }: Props" : "{ sitekey, ...rest }: Props";
 
 	return `<script lang="ts">
 	import BaseCaptcha from "../../base-captcha.svelte";
@@ -31,7 +22,7 @@ function generateProviderComponent(meta: ProviderMetadata): string {
 	import type { CaptchaState, ScriptOptions } from "@better-captcha/core";
 
 	interface Props {
-		${identifierPropDef}
+		${identifierProp}: string;
 		options?: Omit<${renderParamsType}, ${renderParamsOmit}>;
 		scriptOptions?: ScriptOptions;
 		class?: string;
@@ -42,7 +33,7 @@ function generateProviderComponent(meta: ProviderMetadata): string {
 		onSolve?: (token: ${solveType}) => void;
 	}
 
-	let ${propsDestructure} = $props();
+	let { ${identifierProp}, ...rest }: Props = $props();
 	let captcha = $state();
 
 	export const execute = () => captcha?.execute() ?? Promise.resolve();
@@ -54,7 +45,7 @@ function generateProviderComponent(meta: ProviderMetadata): string {
 	export const render = () => captcha?.render() ?? Promise.resolve();
 </script>
 
-<BaseCaptcha bind:this={captcha} providerClass={${providerClassName}} ${identifierBinding} {...rest} />
+<BaseCaptcha bind:this={captcha} providerClass={${providerClassName}} value={${identifierProp}} {...rest} />
 `;
 }
 
@@ -80,10 +71,7 @@ function generateProviderDts(meta: ProviderMetadata): string {
 	const solveType = solvePayloadType ?? "string";
 	const optionsType = `Omit<${renderParamsType}, ${renderParamsOmit}>`;
 	const basePropsType = `CaptchaProps<${optionsType}, ${solveType}, ${handleType}>`;
-	const propsType =
-		identifierProp === "endpoint"
-			? `Omit<${basePropsType}, "sitekey" | "endpoint"> & { endpoint: string }`
-			: `Omit<${basePropsType}, "sitekey" | "endpoint"> & { sitekey: string }`;
+	const propsType = `Omit<${basePropsType}, "sitekey" | "endpoint"> & { ${identifierProp}: string }`;
 
 	return `import type { SvelteComponent } from "svelte";
 import type { CaptchaProps, CaptchaComponentMethods } from "../../index.js";
@@ -106,91 +94,30 @@ export type { ${handleType}, ${renderParamsType}${extraTypeExports} };
 `;
 }
 
-export const unpluginFactory: UnpluginFactory<undefined> = () => ({
-	name: "better-captcha-svelte",
-	rollup: {
-		generateBundle(_options, bundle) {
-			this.emitFile({
-				type: "asset",
-				fileName: "base-captcha.svelte",
-				source: fs.readFileSync(path.join(__dirname, "src/base-captcha.svelte"), "utf-8"),
-			});
+export const providerComponents = providerComponentsPlugin(PROVIDER_REGISTRY, (provider) => ({
+	js: generateProviderIndexJs(provider),
+	dts: generateProviderDts(provider),
+}));
 
-			this.emitFile({
-				type: "asset",
-				fileName: "base-captcha.svelte.d.ts",
-				source: fs.readFileSync(path.join(__dirname, "src/base-captcha.svelte.d.ts"), "utf-8"),
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "better-captcha.svelte",
-				source: fs.readFileSync(path.join(__dirname, "src/better-captcha.svelte"), "utf-8"),
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "better-captcha.svelte.d.ts",
-				source: fs.readFileSync(path.join(__dirname, "src/better-captcha.svelte.d.ts"), "utf-8"),
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "better-captcha.js",
-				source: 'export { default as BetterCaptcha } from "./better-captcha.svelte";\n',
-			});
-
-			for (const provider of PROVIDER_REGISTRY) {
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/${provider.componentName}.svelte`,
-					source: generateProviderComponent(provider),
-				});
-
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/index.js`,
-					source: generateProviderIndexJs(provider),
-				});
-
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/index.d.ts`,
-					source: generateProviderDts(provider),
-				});
-			}
-
-			const aggregate = generateAggregateIndexFile(PROVIDER_REGISTRY, ".js");
-
-			this.emitFile({
-				type: "asset",
-				fileName: "provider/index.js",
-				source: aggregate.js,
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "provider/index.d.ts",
-				source: aggregate.dts,
-			});
-
-			const indexChunk = bundle["index.js"];
-			if (indexChunk?.type === "chunk") {
-				indexChunk.code += '\nexport { BetterCaptcha } from "./better-captcha.js";\n';
-			}
-		},
-		closeBundle() {
-			const indexDtsPath = path.join(__dirname, "dist/index.d.ts");
-			if (fs.existsSync(indexDtsPath)) {
-				const content = fs.readFileSync(indexDtsPath, "utf-8");
-				if (!content.includes("BetterCaptcha")) {
-					fs.appendFileSync(indexDtsPath, '\nexport { default as BetterCaptcha } from "./better-captcha.svelte";\n');
-				}
-			}
-		},
+/** Ships `.svelte` files uncompiled, so the consumer's Svelte version compiles them. */
+export const svelteSources = {
+	name: "better-captcha-svelte-sources",
+	resolveId(id: string) {
+		return id.endsWith(".svelte") ? { id, external: true } : null;
 	},
-});
-
-export const unplugin = createUnplugin(unpluginFactory);
-export default unplugin;
-export const rollupPlugin = unplugin.rollup;
+	generateBundle(this: AssetEmitter) {
+		for (const name of ["base-captcha.svelte", "better-captcha.svelte"]) {
+			for (const fileName of [name, `${name}.d.ts`]) {
+				const source = fs.readFileSync(new URL(`./src/${fileName}`, import.meta.url), "utf-8");
+				this.emitFile({ type: "asset", fileName, source });
+			}
+		}
+		for (const provider of PROVIDER_REGISTRY) {
+			this.emitFile({
+				type: "asset",
+				fileName: `provider/${provider.name}/${provider.componentName}.svelte`,
+				source: generateProviderComponent(provider),
+			});
+		}
+	},
+};

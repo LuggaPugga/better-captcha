@@ -1,20 +1,10 @@
-import path from "node:path";
 import { PROVIDER_REGISTRY, type ProviderMetadata } from "@better-captcha/core";
 import {
+	type AssetEmitter,
 	type FrameworkConfig,
-	generateProviderAggregateModule,
-	generateProviderModuleDts,
 	generateAggregateIndexFile,
+	generateProviderModuleDts,
 } from "@better-captcha/core/utils/build-plugin-utils";
-import { createUnplugin } from "unplugin";
-
-const BASE_SPEC = "@better-captcha/qwik/base";
-const PROVIDER_AGG_SPEC = "@better-captcha/qwik/provider";
-const PROVIDER_SPEC_PREFIX = "@better-captcha/qwik/provider/";
-
-function toPosix(p: string): string {
-	return p.split(path.sep).join("/");
-}
 
 const qwikConfig: FrameworkConfig = {
 	componentType: "Component",
@@ -22,9 +12,9 @@ const qwikConfig: FrameworkConfig = {
 	propsStructure: "two-params",
 };
 
-function genProviderModule(meta: ProviderMetadata, baseSpecifier = BASE_SPEC): string {
+function genProviderModule(meta: ProviderMetadata): string {
 	return `import { $ } from "@builder.io/qwik";
-import { createCaptchaComponent } from "${baseSpecifier}";
+import { createCaptchaComponent } from "../../base-captcha.qwik.mjs";
 import { ${meta.providerClassName} } from "@better-captcha/core/providers/${meta.name}";
 
 export const ${meta.componentName} = createCaptchaComponent(
@@ -32,47 +22,6 @@ export const ${meta.componentName} = createCaptchaComponent(
 );
 `;
 }
-
-export const unplugin = createUnplugin(() => {
-	const baseAbs = toPosix(path.resolve(process.cwd(), "src/base-captcha.tsx"));
-
-	return {
-		name: "better-captcha-qwik",
-		enforce: "pre",
-
-		resolveId(id) {
-			if (id === BASE_SPEC) return id;
-			if (id === PROVIDER_AGG_SPEC) return id;
-			if (id.startsWith(PROVIDER_SPEC_PREFIX)) return id;
-			return null;
-		},
-
-		load(id) {
-			if (id === BASE_SPEC) {
-				return {
-					code: `export { createCaptchaComponent } from "${baseAbs}";`,
-					map: null,
-				};
-			}
-			if (id === PROVIDER_AGG_SPEC) {
-				return {
-					code: generateProviderAggregateModule(PROVIDER_REGISTRY, PROVIDER_SPEC_PREFIX).js,
-					map: null,
-				};
-			}
-			if (id.startsWith(PROVIDER_SPEC_PREFIX)) {
-				const name = id.slice(PROVIDER_SPEC_PREFIX.length);
-				const meta = PROVIDER_REGISTRY.find((p) => p.name === name);
-				if (!meta) return { code: "export {}", map: null };
-				return {
-					code: genProviderModule(meta),
-					map: null,
-				};
-			}
-			return null;
-		},
-	};
-});
 
 function genProviderModuleCjs(meta: ProviderMetadata): string {
 	return `const { $ } = require("@builder.io/qwik");
@@ -89,115 +38,22 @@ function genProviderAggregateModuleCjs(): string {
 	).join("\n")}\n`;
 }
 
-function genIndexDts(): string {
-	return `import type { CaptchaHandle, CaptchaResponse, ProviderName } from "@better-captcha/core";
-import type { Component, NoSerialize, QRL, Signal } from "@builder.io/qwik";
-export type { CaptchaHandle, CaptchaState, Provider, ProviderConfig, ProviderName, ScriptOptions, WidgetId } from "@better-captcha/core";
+export const providerComponents = {
+	name: "better-captcha-generate-components",
+	enforce: "post" as const,
+	generateBundle(this: AssetEmitter) {
+		const emit = (fileName: string, source: string) => this.emitFile({ type: "asset", fileName, source });
 
-export type CaptchaSharedProps<TOptions, THandle extends CaptchaHandle<unknown> = CaptchaHandle, TSolve = string> = {
-	options?: TOptions;
-	class?: string;
-	style?: string | Record<string, string | number>;
-	onReady$?: QRL<(handle: NoSerialize<THandle>) => unknown>;
-	onError$?: QRL<(error: Error) => unknown>;
-	onSolve$?: QRL<(token: TSolve) => void>;
-	controller?: { value: NoSerialize<THandle> | null } | null;
-	autoRender?: boolean;
+		for (const provider of PROVIDER_REGISTRY) {
+			const directory = `provider/${provider.name}`;
+			emit(`${directory}/index.qwik.mjs`, genProviderModule(provider));
+			emit(`${directory}/index.qwik.cjs`, genProviderModuleCjs(provider));
+			emit(`${directory}/index.d.ts`, generateProviderModuleDts(provider, qwikConfig));
+		}
+
+		const aggregate = generateAggregateIndexFile(PROVIDER_REGISTRY, ".qwik.mjs");
+		emit("provider/index.qwik.mjs", aggregate.js);
+		emit("provider/index.qwik.cjs", genProviderAggregateModuleCjs());
+		emit("provider/index.d.ts", generateAggregateIndexFile(PROVIDER_REGISTRY).dts);
+	},
 };
-
-export type BetterCaptchaProps = CaptchaProps<Record<string, unknown>, CaptchaHandle<CaptchaResponse>, CaptchaResponse> & {
-	provider: ProviderName;
-};
-export declare const BetterCaptcha: Component<BetterCaptchaProps>;
-
-export type CaptchaProps<TOptions, THandle extends CaptchaHandle<unknown> = CaptchaHandle, TSolve = string> = CaptchaSharedProps<TOptions, THandle, TSolve> & {
-	sitekey: string;
-	endpoint?: never;
-};
-export type CaptchaPropsWithEndpoint<TOptions, THandle extends CaptchaHandle<unknown> = CaptchaHandle, TSolve = string> = CaptchaSharedProps<TOptions, THandle, TSolve> & {
-	endpoint: string;
-	sitekey?: never;
-};
-
-export { createCaptchaComponent, createCaptchaComponentWithEndpoint } from "./base-captcha.qwik.mjs";
-export type CaptchaController<THandle extends CaptchaHandle<unknown> = CaptchaHandle> = Signal<NoSerialize<THandle> | null>;
-export declare function useCaptchaController<THandle extends CaptchaHandle<unknown> = CaptchaHandle>(): CaptchaController<THandle>;
-`;
-}
-
-function genBaseCaptchaDts(): string {
-	const generics =
-		'<TOptions = unknown, THandle extends CaptchaHandle<unknown> = CaptchaHandle, TSolve = string, TProvider extends Provider<TOptions, THandle, ReturnType<THandle["getResponse"]>, TSolve> = Provider<TOptions, THandle, ReturnType<THandle["getResponse"]>, TSolve>>';
-	const factory =
-		"providerFactory$: QRL<(value: string, scriptOptions?: ScriptOptions) => TProvider | Promise<TProvider>>";
-	return `import type { CaptchaHandle, Provider, ScriptOptions } from "@better-captcha/core";
-import type { Component, QRL } from "@builder.io/qwik";
-import type { CaptchaProps, CaptchaPropsWithEndpoint } from "./index";
-export declare function createCaptchaComponent${generics}(${factory}): Component<CaptchaProps<TOptions, THandle, TSolve>>;
-export declare function createCaptchaComponentWithEndpoint${generics}(${factory}): Component<CaptchaPropsWithEndpoint<TOptions, THandle, TSolve>>;
-`;
-}
-
-export const dtsEmitterPlugin = createUnplugin(() => {
-	return {
-		name: "better-captcha-dts-emitter",
-		vite: {
-			enforce: "post",
-		},
-
-		generateBundle() {
-			this.emitFile({
-				type: "asset",
-				fileName: "index.d.ts",
-				source: genIndexDts(),
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "base-captcha.d.ts",
-				source: genBaseCaptchaDts(),
-			});
-
-			for (const provider of PROVIDER_REGISTRY) {
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/index.qwik.mjs`,
-					source: genProviderModule(provider, "../../base-captcha.qwik.mjs"),
-				});
-
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/index.qwik.cjs`,
-					source: genProviderModuleCjs(provider),
-				});
-
-				const dtsFiles = generateProviderModuleDts(provider, qwikConfig);
-				this.emitFile({
-					type: "asset",
-					fileName: `provider/${provider.name}/index.d.ts`,
-					source: dtsFiles.dts,
-				});
-			}
-
-			this.emitFile({
-				type: "asset",
-				fileName: "provider/index.qwik.mjs",
-				source: generateAggregateIndexFile(PROVIDER_REGISTRY, ".qwik.mjs").js,
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "provider/index.qwik.cjs",
-				source: genProviderAggregateModuleCjs(),
-			});
-
-			this.emitFile({
-				type: "asset",
-				fileName: "provider/index.d.ts",
-				source: generateAggregateIndexFile(PROVIDER_REGISTRY, ".qwik.mjs").dts,
-			});
-		},
-	};
-});
-
-export default unplugin;

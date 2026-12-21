@@ -1,7 +1,5 @@
 import { PROVIDER_REGISTRY, type ProviderMetadata } from "@better-captcha/core";
-import { generateProviderAssets } from "@better-captcha/core/utils/build-plugin-utils";
-import type { UnpluginFactory } from "unplugin";
-import { createUnplugin } from "unplugin";
+import { providerComponentsPlugin } from "@better-captcha/core/utils/build-plugin-utils";
 
 function generateComponent(metadata: ProviderMetadata): string {
 	let elementName = metadata.name.endsWith("-captcha") ? metadata.name : `${metadata.name}-captcha`;
@@ -34,22 +32,7 @@ export type { ${handleType}, ${renderParamsType}${extraTypeExports} };
 `;
 }
 
-export const unpluginFactory: UnpluginFactory<undefined> = () => {
-	return {
-		name: "better-captcha-generate-components",
-		rollup: {
-			generateBundle() {
-				for (const asset of generateProviderAssets(PROVIDER_REGISTRY, (provider) => ({
-					js: generateComponent(provider),
-					dts: generateComponentDts(provider),
-				}))) {
-					this.emitFile({ type: "asset", ...asset });
-				}
-			},
-		},
-	};
-};
-
-export const unplugin = createUnplugin(unpluginFactory);
-export default unplugin;
-export const rollupPlugin = unplugin.rollup;
+export default providerComponentsPlugin(PROVIDER_REGISTRY, (provider) => ({
+	js: generateComponent(provider),
+	dts: generateComponentDts(provider),
+}));
