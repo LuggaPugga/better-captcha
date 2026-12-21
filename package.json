@@ -20,7 +20,7 @@
 		"start": "turbo run start",
 		"changeset": "changeset",
 		"ci:version": "changeset version && node scripts/prepare-publish.mjs && bun update",
-		"ci:publish": "changeset publish"
+		"ci:publish": "node scripts/publish.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.11",
