@@ -15,7 +15,7 @@ export type WidgetApi = {
 
 export type RenderWidgetFunction = (element: HTMLElement, options: RenderParameters) => Promise<string>;
 
-export type CaptchaType = "frictionless" | "pow" | "image" | "puzzle";
+export type CaptchaType = "frictionless" | "pow" | "image";
 
 // auto is not natively supported by the Prosopo API, but it is supported by the better-captcha library.
 export type Theme = "light" | "dark" | "auto";
@@ -24,7 +24,7 @@ export type CallbackFunction = (output: string) => void;
 
 /** Colours as hex codes, such as `#0a7d3b`. Any colour left out keeps the theme's default. */
 export type Palette = {
-	/** The ticked checkbox, buttons, focus rings and selected images. */
+	/** The ticked checkbox, buttons, focus rings and selected images. Often the only colour you need, as shades and button text are derived from it. */
 	primary?: string;
 	/** The widget and the challenge panels. */
 	surface?: string;

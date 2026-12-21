@@ -36,6 +36,7 @@
 
 	function handleReset() {
 		captchaRef?.reset();
+		solved.set(false);
 		response.set(null);
 	}
 

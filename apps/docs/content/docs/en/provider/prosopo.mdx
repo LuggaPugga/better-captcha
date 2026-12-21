@@ -115,18 +115,7 @@ import { Prosopo } from "@better-captcha/react/provider/prosopo";
 />
 ```
 
-| Option | What it does |
-|--------|--------------|
-| `theme` | `light` (default), `dark` or `auto` |
-| `palette.primary` | The ticked checkbox, buttons, focus rings and selected images. Setting only this is usually enough: the widget works out the shades and the button text colour it needs |
-| `palette.surface` | The widget and the challenge panels |
-| `palette.background` | The challenge dialog |
-| `palette.text` / `palette.textSecondary` | Labels and headings / hints under the challenge prompt |
-| `palette.border` | The widget outline and image tiles |
-| `palette.error` | Error messages |
-| `shape` | `rounded` (default) or `square` corners |
-| `font` | A CSS font list. The widget does not download fonts, so use one your page already loads |
-| `placement` | `popup` (default) centres the challenge over the page; `float` anchors it to the widget |
+<AutoTypeTable path="../../packages/core/src/providers/prosopo/types.d.ts" name="Palette" />
 
 Colours must be hex codes, like `#0a7d3b`. The Prosopo portal's **Appearance** tab previews these options live. See [Customising the look](https://docs.prosopo.io/en/basics/client-side-rendering/#customising-the-look) in the Prosopo docs.
 

@@ -115,18 +115,7 @@ import { Prosopo } from "@better-captcha/react/provider/prosopo";
 />
 ```
 
-| 选项 | 作用 |
-|------|------|
-| `theme` | `light`(默认)、`dark` 或 `auto` |
-| `palette.primary` | 已勾选的复选框、按钮、焦点环和选中的图片。通常只设置这一项就够了:小部件会自动计算所需的深浅色和按钮文字颜色 |
-| `palette.surface` | 小部件和挑战面板 |
-| `palette.background` | 挑战对话框 |
-| `palette.text` / `palette.textSecondary` | 标签和标题 / 挑战提示下方的说明 |
-| `palette.border` | 小部件边框和图片格子 |
-| `palette.error` | 错误信息 |
-| `shape` | `rounded`(默认)或 `square` 方角 |
-| `font` | CSS 字体列表。小部件不会下载字体,请使用页面已加载的字体 |
-| `placement` | `popup`(默认)将挑战居中显示在页面上;`float` 将其锚定在小部件旁 |
+<AutoTypeTable path="../../packages/core/src/providers/prosopo/types.d.ts" name="Palette" />
 
 颜色必须是十六进制代码,例如 `#0a7d3b`。Prosopo 门户的 **Appearance** 选项卡可以实时预览这些选项。参见 Prosopo 文档中的[自定义外观](https://docs.prosopo.io/en/basics/client-side-rendering/#customising-the-look)。
 

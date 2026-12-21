@@ -1,7 +1,7 @@
 "use client";
 import type { Palette, RenderParameters } from "@better-captcha/react/provider/prosopo";
 import { Prosopo } from "@better-captcha/react/provider/prosopo";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./ui/select";
 
 const demoSiteKeys = {
@@ -87,12 +87,12 @@ const initialConfig: PlaygroundConfig = {
 
 export function ProsopoPlayground() {
 	const [config, setConfig] = useState<PlaygroundConfig>(initialConfig);
-	const [widgetInstance, setWidgetInstance] = useState<number>(0);
 	const [token, setToken] = useState<string>("");
+	const colorTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const updateConfig = (change: Partial<PlaygroundConfig>) => {
+		clearTimeout(colorTimer.current);
 		setConfig((current) => ({ ...current, ...change }));
-		setWidgetInstance((current) => current + 1);
 		setToken("");
 	};
 
@@ -107,6 +107,7 @@ export function ProsopoPlayground() {
 			...(palette && { palette }),
 			...(preset.font && { font: preset.font }),
 			...(config.region === "eu" && { region: "eu" }),
+			"expired-callback": () => setToken(""),
 		};
 	}, [config]);
 
@@ -114,7 +115,6 @@ export function ProsopoPlayground() {
 		<div className="space-y-4">
 			<form onSubmit={(event) => event.preventDefault()} className="space-y-2">
 				<Prosopo
-					key={widgetInstance}
 					sitekey={demoSiteKeys[config.captchaType]}
 					options={renderOptions}
 					onSolve={setToken}
@@ -166,8 +166,13 @@ export function ProsopoPlayground() {
 					<span className="border-input flex h-9 w-full items-center gap-2 rounded-md border px-3 text-sm shadow-xs dark:bg-input/30">
 						<input
 							type="color"
-							value={renderOptions.palette?.primary ?? "#4f46e5"}
-							onChange={(event) => updateConfig({ primary: event.target.value })}
+							// Uncontrolled, so that it follows the pointer while the widget waits for the final colour.
+							key={config.stylePreset}
+							defaultValue={renderOptions.palette?.primary ?? "#4f46e5"}
+							onChange={({ target }) => {
+								clearTimeout(colorTimer.current);
+								colorTimer.current = setTimeout(() => updateConfig({ primary: target.value }), 300);
+							}}
 							className="size-5 cursor-pointer rounded border-0 bg-transparent p-0"
 						/>
 						<span className="font-mono text-xs">{renderOptions.palette?.primary ?? "theme default"}</span>
