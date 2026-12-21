@@ -15,6 +15,9 @@
 		"check-types": {
 			"dependsOn": ["^build"]
 		},
+		"@better-captcha/docs#check-types": {
+			"dependsOn": ["build"]
+		},
 		"test:playwright": {
 			"dependsOn": ["build"],
 			"cache": false
