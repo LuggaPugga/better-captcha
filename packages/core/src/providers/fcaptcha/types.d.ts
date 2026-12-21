@@ -1,13 +1,14 @@
 export interface RenderParameters {
-	/** Public URL of your FCaptcha server. No verification secret belongs in the browser. */
+	/** Public URL of your FCaptcha server, which also serves the script unless `overrideScriptUrl` is set. */
 	serverUrl: string;
 	action?: string;
+	/** Custom data signed into the token and returned by server-side verification. */
 	cdata?: string;
-	/** Minimum observation time in milliseconds. Defaults to FCaptcha's 2000 ms. */
+	/** Minimum observation time in milliseconds. Defaults to 2000. */
 	minCollectionTime?: number;
-	/** Execution deadline in milliseconds; defaults to 30000. Maximum 300000. */
-	executionTimeout?: number;
+	/** Add a hidden input with the token. Defaults to true. */
 	responseField?: boolean;
+	/** Name of the hidden input. Defaults to `fcaptcha_token`. */
 	responseFieldName?: string;
 }
 
@@ -26,7 +27,7 @@ export interface FCaptchaApi {
 	invisible(options: {
 		siteKey: string;
 		serverUrl: string;
-		minCollectionTime?: number;
+		minCollectionTime: number;
 		autoScore: false;
 	}): FCaptchaSession;
 }

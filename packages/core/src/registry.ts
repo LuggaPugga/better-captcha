@@ -1,8 +1,8 @@
-import { loadProviderClass } from "./loaders";
+import { loadProviderClass, type ProviderName } from "./loaders";
 import type { RuntimeProviderClass } from "./provider";
 
 export interface ProviderMetadata {
-	name: string;
+	name: ProviderName;
 	componentName: string;
 	providerClassName: string;
 	handleType: string;
@@ -56,7 +56,7 @@ export const PROVIDER_REGISTRY = [
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: "never",
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/fcaptcha")).FCaptchaProvider,
+		loadProviderClass: () => loadProviderClass("fcaptcha"),
 	},
 	{
 		name: "friendly-captcha",

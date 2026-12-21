@@ -5,6 +5,7 @@ export const PROVIDER_LOADERS = {
 	altcha: async () => (await import("./providers/altcha")).AltchaProvider,
 	"cap-widget": async () => (await import("./providers/cap-widget")).CapWidgetProvider,
 	"captcha-fox": async () => (await import("./providers/captcha-fox")).CaptchaFoxProvider,
+	fcaptcha: async () => (await import("./providers/fcaptcha")).FCaptchaProvider,
 	"friendly-captcha": async () => (await import("./providers/friendly-captcha")).FriendlyCaptchaProvider,
 	hcaptcha: async () => (await import("./providers/hcaptcha")).HCaptchaProvider,
 	"private-captcha": async () => (await import("./providers/private-captcha")).PrivateCaptchaProvider,
