@@ -19,6 +19,7 @@
 	"main": "./dist/index.js",
 	"module": "./dist/index.js",
 	"type": "module",
+	"sideEffects": false,
 	"types": "./dist/index.d.ts",
 	"files": [
 		"dist"

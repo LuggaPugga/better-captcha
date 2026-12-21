@@ -1,3 +1,4 @@
+import { loadProviderClass } from "./loaders";
 import type { RuntimeProviderClass } from "./provider";
 
 export interface ProviderMetadata {
@@ -7,18 +8,14 @@ export interface ProviderMetadata {
 	handleType: string;
 	renderParamsType: string;
 	renderParamsOmit: string;
-	extraTypes: string[];
+	extraTypes: readonly string[];
 	solvePayloadType?: string;
 	/** The prop name to use for the identifier (default: "sitekey") */
 	identifierProp?: "sitekey" | "endpoint";
 	loadProviderClass: () => Promise<RuntimeProviderClass>;
 }
 
-function defineProviderRegistry<const T extends readonly ProviderMetadata[]>(...providers: T): T {
-	return providers;
-}
-
-export const PROVIDER_REGISTRY = defineProviderRegistry(
+export const PROVIDER_REGISTRY = [
 	{
 		name: "altcha",
 		componentName: "Altcha",
@@ -28,7 +25,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsOmit: '"element"',
 		extraTypes: [],
 		identifierProp: "endpoint",
-		loadProviderClass: async () => (await import("./providers/altcha")).AltchaProvider,
+		loadProviderClass: () => loadProviderClass("altcha"),
 	},
 	{
 		name: "cap-widget",
@@ -39,7 +36,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsOmit: '"element"',
 		extraTypes: [],
 		identifierProp: "endpoint",
-		loadProviderClass: async () => (await import("./providers/cap-widget")).CapWidgetProvider,
+		loadProviderClass: () => loadProviderClass("cap-widget"),
 	},
 	{
 		name: "captcha-fox",
@@ -49,7 +46,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"element" | "sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/captcha-fox")).CaptchaFoxProvider,
+		loadProviderClass: () => loadProviderClass("captcha-fox"),
 	},
 	{
 		name: "friendly-captcha",
@@ -59,7 +56,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"element" | "sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/friendly-captcha")).FriendlyCaptchaProvider,
+		loadProviderClass: () => loadProviderClass("friendly-captcha"),
 	},
 	{
 		name: "hcaptcha",
@@ -69,7 +66,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/hcaptcha")).HCaptchaProvider,
+		loadProviderClass: () => loadProviderClass("hcaptcha"),
 	},
 	{
 		name: "private-captcha",
@@ -79,7 +76,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/private-captcha")).PrivateCaptchaProvider,
+		loadProviderClass: () => loadProviderClass("private-captcha"),
 	},
 	{
 		name: "prosopo",
@@ -89,7 +86,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"siteKey"',
 		extraTypes: ["CallbackFunction", "CaptchaType", "Theme", "WidgetApi"],
-		loadProviderClass: async () => (await import("./providers/prosopo")).ProsopoProvider,
+		loadProviderClass: () => loadProviderClass("prosopo"),
 	},
 	{
 		name: "recaptcha",
@@ -99,7 +96,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/recaptcha")).ReCaptchaProvider,
+		loadProviderClass: () => loadProviderClass("recaptcha"),
 	},
 	{
 		name: "recaptcha-v3",
@@ -109,7 +106,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"element" | "sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/recaptcha-v3")).ReCaptchaV3Provider,
+		loadProviderClass: () => loadProviderClass("recaptcha-v3"),
 	},
 	{
 		name: "turnstile",
@@ -119,7 +116,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/turnstile")).TurnstileProvider,
+		loadProviderClass: () => loadProviderClass("turnstile"),
 	},
 	{
 		name: "geetest",
@@ -130,7 +127,7 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsOmit: '"captchaId"',
 		extraTypes: ["GeetestSolveResponse"],
 		solvePayloadType: "GeetestSolveResponse",
-		loadProviderClass: async () => (await import("./providers/geetest")).GeetestProvider,
+		loadProviderClass: () => loadProviderClass("geetest"),
 	},
 	{
 		name: "t-sec",
@@ -140,15 +137,11 @@ export const PROVIDER_REGISTRY = defineProviderRegistry(
 		renderParamsType: "RenderParameters",
 		renderParamsOmit: '"sitekey"',
 		extraTypes: [],
-		loadProviderClass: async () => (await import("./providers/t-sec")).TSecProvider,
+		loadProviderClass: () => loadProviderClass("t-sec"),
 	},
-);
+] as const satisfies readonly ProviderMetadata[];
 
-export type ProviderName = (typeof PROVIDER_REGISTRY)[number]["name"];
-
-const PROVIDERS_BY_NAME: ReadonlyMap<string, ProviderMetadata> = new Map(
-	PROVIDER_REGISTRY.map((provider) => [provider.name, provider]),
-);
+export { getAllProviderNames, isProviderName, loadProviderClass, type ProviderName } from "./loaders";
 
 export type { AltchaHandle } from "./providers/altcha";
 export type { CapWidgetHandle } from "./providers/cap-widget";
@@ -164,22 +157,5 @@ export type { TSecHandle } from "./providers/t-sec";
 export type { TurnstileHandle } from "./providers/turnstile";
 
 export function getProviderMetadata(name: string): ProviderMetadata | undefined {
-	return PROVIDERS_BY_NAME.get(name);
-}
-
-export function getAllProviderNames(): ProviderName[] {
-	return PROVIDER_REGISTRY.map((provider) => provider.name);
-}
-
-export function isProviderName(name: string): name is ProviderName {
-	return PROVIDERS_BY_NAME.has(name);
-}
-
-export function loadProviderClass(name: ProviderName): Promise<RuntimeProviderClass> {
-	const provider = getProviderMetadata(name);
-	if (!provider) {
-		throw new Error(`Provider "${name}" is not registered.`);
-	}
-
-	return provider.loadProviderClass();
+	return PROVIDER_REGISTRY.find((provider) => provider.name === name);
 }

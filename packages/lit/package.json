@@ -21,6 +21,11 @@
 	"main": "./dist/index.js",
 	"module": "./dist/index.js",
 	"type": "module",
+	"sideEffects": [
+		"./dist/index.js",
+		"./dist/better-captcha.js",
+		"./dist/provider/**/*.js"
+	],
 	"types": "./dist/index.d.ts",
 	"files": [
 		"dist"
