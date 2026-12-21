@@ -72,14 +72,14 @@
 		"lit": "^3.0.0"
 	},
 	"dependencies": {
-		"@better-captcha/core": "workspace:^",
-		"lit": "^3.3.3"
+		"@better-captcha/core": "workspace:^"
 	},
 	"devDependencies": {
 		"@better-captcha/tests": "workspace:*",
 		"@playwright/test": "^1.66.1",
 		"@types/bun": "1.5.0",
 		"@types/node": "26.6.12",
+		"lit": "^3.3.3",
 		"playwright": "^1.66.1",
 		"tsdown": "^0.23.11"
 	}
