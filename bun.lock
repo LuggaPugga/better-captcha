@@ -185,16 +185,16 @@
     },
     "packages/core": {
       "name": "@better-captcha/core",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "devDependencies": {
         "tsdown": "^0.23.11",
       },
     },
     "packages/lit": {
       "name": "@better-captcha/lit",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -211,9 +211,9 @@
     },
     "packages/preact": {
       "name": "@better-captcha/preact",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:*",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -229,9 +229,9 @@
     },
     "packages/qwik": {
       "name": "@better-captcha/qwik",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -247,9 +247,9 @@
     },
     "packages/react": {
       "name": "@better-captcha/react",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -266,9 +266,9 @@
     },
     "packages/solidjs": {
       "name": "@better-captcha/solidjs",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -288,9 +288,9 @@
     },
     "packages/svelte": {
       "name": "@better-captcha/svelte",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
@@ -319,9 +319,9 @@
     },
     "packages/vue": {
       "name": "@better-captcha/vue",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
-        "@better-captcha/core": "workspace:^",
+        "@better-captcha/core": "^0.9.0",
       },
       "devDependencies": {
         "@better-captcha/tests": "workspace:*",
