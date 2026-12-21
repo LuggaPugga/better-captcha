@@ -13,7 +13,7 @@
 			"dependsOn": ["^lint"]
 		},
 		"check-types": {
-			"dependsOn": ["^check-types"]
+			"dependsOn": ["^build"]
 		},
 		"test:playwright": {
 			"dependsOn": ["build"],
