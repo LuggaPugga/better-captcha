@@ -3,15 +3,17 @@
 export type WidgetApi = {
 	/** Render a new widget into the DOM. */
 	render: RenderWidgetFunction;
-	/** Reset all widgets. */
-	reset: () => void;
-	/** Execute the verification process. */
-	execute: () => void;
+	/** Reset one widget, or all widgets without an ID. */
+	reset: (widgetId?: string) => Promise<void>;
+	/** Remove one widget, or all widgets without an ID. */
+	remove: (widgetId?: string) => void;
+	/** Start verification for one widget, or for all widgets without an ID. */
+	execute: (widgetId?: string) => void;
 	/** Ready function to initialize when DOM is ready. */
 	ready: (fn: () => void) => void;
 };
 
-export type RenderWidgetFunction = (element: HTMLElement, options: RenderParameters) => void;
+export type RenderWidgetFunction = (element: HTMLElement, options: RenderParameters) => Promise<string>;
 
 export type CaptchaType = "frictionless" | "pow" | "image";
 
