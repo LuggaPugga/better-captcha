@@ -52,7 +52,7 @@
 		"@playwright/test": "^1.66.1",
 		"@types/node": "26.6.12",
 		"typescript": "~6.0.3",
-		"vite": "^7.3.8"
+		"vite": "^8.0.0"
 	},
 	"peerDependencies": {
 		"@builder.io/qwik": "^1.0.0"
