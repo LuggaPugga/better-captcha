@@ -11,7 +11,7 @@
 	"dependencies": {
 		"@better-captcha/core": "workspace:*",
 		"@better-captcha/react": "workspace:*",
-		"@faststats/react": "^0.16.0",
+		"@faststats/react": "^0.17.0",
 		"@icons-pack/react-simple-icons": "^13.16.0",
 		"@radix-ui/react-select": "^2.5.1",
 		"class-variance-authority": "^0.7.1",
